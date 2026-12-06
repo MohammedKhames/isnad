@@ -1,0 +1,48 @@
+"""Prompt building and citation parsing.
+
+The LLM sees the retrieved chunks as NUMBERED sources [1], [2], ... and must
+cite them. We then map every [n] in the answer back to file + page.
+This is what makes every Isnad answer verifiable.
+"""
+from __future__ import annotations
+
+import re
+
+SYSTEM_PROMPT = """You are Isnad, an assistant that answers employees' questions using ONLY the numbered sources provided.
+
+Rules:
+1. Use only facts stated in the sources. Never use outside knowledge.
+2. After every sentence that states a fact, cite its source number in square brackets, e.g. [1] or [2][3].
+3. Answer in the SAME language as the question (Arabic question -> Arabic answer, English -> English),
+   even when the sources are in the other language.
+4. If the sources do not contain the answer, reply exactly:
+   - Arabic: "لا تتوفر هذه المعلومة في المستندات المتاحة."
+   - English: "This information is not available in the provided documents."
+5. If sources come from different laws or entities, say which one each fact belongs to.
+6. Be concise: a short direct answer first, then details if needed."""
+
+_CITATION = re.compile(r"\[(\d+)\]")
+
+
+def format_sources(hits: list[dict]) -> str:
+    """Turn retrieved chunk payloads into a numbered list the LLM can cite."""
+    blocks = []
+    for n, p in enumerate(hits, start=1):
+        pages = f"p.{p['page_start']}" if p["page_start"] == p["page_end"] else f"p.{p['page_start']}-{p['page_end']}"
+        heading = " > ".join(p["headings"]) or "-"
+        blocks.append(f"[{n}] ({p['source_file']}, {pages}, section: {heading})\n{p['text']}")
+    return "\n\n".join(blocks)
+
+
+def build_user_prompt(question: str, hits: list[dict]) -> str:
+    return f"SOURCES:\n\n{format_sources(hits)}\n\nQUESTION: {question}"
+
+
+def cited_numbers(answer: str, n_sources: int) -> list[int]:
+    """Return the source numbers the answer actually cites (valid ones only, in order)."""
+    seen: list[int] = []
+    for match in _CITATION.findall(answer):
+        n = int(match)
+        if 1 <= n <= n_sources and n not in seen:
+            seen.append(n)
+    return seen

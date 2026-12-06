@@ -23,6 +23,18 @@ class Settings(BaseSettings):
     qdrant_url: str = "http://localhost:6333"
     redis_url: str = "redis://localhost:6379/0"
 
+    # LLM (Gemini). The key lives ONLY in .env — never in code, never on GitHub.
+    gemini_api_key: str = ""
+    gemini_model: str = "gemini-2.5-flash"
+    # Tried in order if the main model is overloaded (503) or rate-limited (429)
+    gemini_fallback_models: str = "gemini-3.5-flash,gemini-2.5-flash-lite"
+
+    @property
+    def gemini_models(self) -> list[str]:
+        """Main model first, then the fallbacks (no duplicates)."""
+        models = [self.gemini_model] + [m.strip() for m in self.gemini_fallback_models.split(",")]
+        return list(dict.fromkeys(m for m in models if m))
+
     @property
     def postgres_dsn(self) -> str:
         return (

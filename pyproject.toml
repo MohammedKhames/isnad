@@ -13,6 +13,7 @@ dependencies = [
     "pymupdf>=2.2",
     "docling>=2.156.0",
     "flagembedding>=1.4.2",
+    "google-genai>=3.7.0",
 ]
 
 [dependency-groups]
