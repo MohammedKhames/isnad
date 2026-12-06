@@ -1,0 +1,37 @@
+"""Central configuration.
+
+pydantic-settings reads values from environment variables and from the .env file,
+validates their types, and gives us one typed `settings` object to import anywhere.
+"""
+from functools import lru_cache
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
+    app_name: str = "Isnad"
+    environment: str = "dev"
+
+    postgres_user: str = "isnad"
+    postgres_password: str = "isnad_dev_password"
+    postgres_db: str = "isnad"
+    postgres_host: str = "localhost"
+    postgres_port: int = 5432
+
+    qdrant_url: str = "http://localhost:6333"
+    redis_url: str = "redis://localhost:6379/0"
+
+    @property
+    def postgres_dsn(self) -> str:
+        return (
+            f"postgresql://{self.postgres_user}:{self.postgres_password}"
+            f"@{self.postgres_host}:{self.postgres_port}/{self.postgres_db}"
+        )
+
+
+@lru_cache
+def get_settings() -> Settings:
+    """Create the settings once and reuse them (cached)."""
+    return Settings()
