@@ -44,3 +44,22 @@ def test_search_now_matches():
     query = "العمل"
     assert query not in pdf_text                      # before: search fails
     assert query in normalize_arabic(pdf_text)        # after: search works
+
+
+# --- Visual-order documents (Step 5) ---------------------------------------
+from app.ingestion.arabic import fix_visual_order, has_reversed_digits  # noqa: E402
+
+
+def test_detects_mirrored_document():
+    mirrored = "قانون رقم 41 لسنة 5202 الصادر بالقانون رقم 21 لسنة 3002"
+    assert has_reversed_digits(mirrored)
+
+
+def test_normal_document_is_not_flagged():
+    normal = "Federal Decree Law No. 49 of 2022, effective January 2023"
+    assert not has_reversed_digits(normal)
+
+
+def test_fix_visual_order_reverses_numbers_and_brackets():
+    assert fix_visual_order("قانون رقم 41 لسنة 5202") == "قانون رقم 14 لسنة 2025"
+    assert fix_visual_order(") المادة الثانية (") == "( المادة الثانية )"

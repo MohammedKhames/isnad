@@ -43,3 +43,35 @@ def normalize_arabic(text: str, remove_diacritics: bool = True) -> str:
         text = _DIACRITICS.sub("", text)          # 4. diacritics
     text = _SPACES.sub(" ", text)                 # 6. spaces (keeps line breaks)
     return "\n".join(line.strip() for line in text.splitlines()).strip()
+
+
+# ---------------------------------------------------------------------------
+# Visual-order PDFs (found in Step 5)
+# Some Arabic PDFs store text in *display* order, so every number and bracket
+# comes out mirrored:  "قانون رقم 41 لسنة 5202"  instead of  "قانون رقم 14 لسنة 2025".
+# ---------------------------------------------------------------------------
+_FOUR_DIGITS = re.compile(r"(?<!\d)\d{4}(?!\d)")
+_DIGIT_RUN = re.compile(r"\d+")
+_BRACKET_SWAP = str.maketrans("()[]{}", ")(][}{")
+
+
+def _is_plausible_year(number: str) -> bool:
+    return 1900 <= int(number) <= 2099
+
+
+def has_reversed_digits(text: str) -> bool:
+    """Detect a visual-order document by looking at 4-digit numbers.
+
+    If more of them become a plausible year when reversed ("5202" -> "2025")
+    than are already plausible years, the document is mirrored.
+    """
+    numbers = _FOUR_DIGITS.findall(text)
+    already_ok = sum(_is_plausible_year(n) for n in numbers)
+    ok_if_reversed = sum(_is_plausible_year(n[::-1]) and not _is_plausible_year(n) for n in numbers)
+    return ok_if_reversed > already_ok
+
+
+def fix_visual_order(text: str) -> str:
+    """Reverse every digit run and swap bracket pairs (use only on mirrored docs)."""
+    text = _DIGIT_RUN.sub(lambda m: m.group()[::-1], text)
+    return text.translate(_BRACKET_SWAP)
