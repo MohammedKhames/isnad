@@ -1,0 +1,61 @@
+"""POST /ask — the main Isnad endpoint.
+
+Request and response are Pydantic models, so FastAPI:
+  * validates the input (empty or huge questions are rejected with 422),
+  * documents everything automatically at /docs.
+"""
+from __future__ import annotations
+
+import time
+
+from fastapi import APIRouter, HTTPException
+from pydantic import BaseModel, Field
+
+from app.generation.answerer import answer_question
+
+router = APIRouter(tags=["ask"])
+
+
+class AskRequest(BaseModel):
+    question: str = Field(..., min_length=2, max_length=1000,
+                          examples=["كم مدة الإجازة السنوية للعامل؟"])
+
+
+class CitationOut(BaseModel):
+    number: int
+    source_file: str
+    page_start: int
+    page_end: int
+    headings: list[str]
+    snippet: str = Field(description="first 300 characters of the cited chunk")
+
+
+class AskResponse(BaseModel):
+    question: str
+    answer: str
+    citations: list[CitationOut]
+    model: str
+    latency_ms: int
+
+
+@router.post("/ask", response_model=AskResponse)
+def ask(request: AskRequest) -> AskResponse:
+    # A plain `def` (not async): FastAPI runs it in a worker thread, so the heavy
+    # embedding + LLM call does not block other requests.
+    start = time.perf_counter()
+    try:
+        result = answer_question(request.question)
+    except RuntimeError as exc:          # e.g. all Gemini models are down
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+    return AskResponse(
+        question=result.question,
+        answer=result.text,
+        citations=[
+            CitationOut(number=c.number, source_file=c.source_file, page_start=c.page_start,
+                        page_end=c.page_end, headings=c.headings, snippet=c.text[:300])
+            for c in result.citations
+        ],
+        model=result.model,
+        latency_ms=round((time.perf_counter() - start) * 1000),
+    )

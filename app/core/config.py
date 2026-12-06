@@ -13,6 +13,7 @@ class Settings(BaseSettings):
 
     app_name: str = "Isnad"
     environment: str = "dev"
+    warmup_models: bool = True   # load the embedding model when the server starts
 
     postgres_user: str = "isnad"
     postgres_password: str = "isnad_dev_password"

@@ -4,6 +4,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from functools import lru_cache
 
+import httpx
+
 from google import genai
 from google.genai import errors, types
 
@@ -40,10 +42,19 @@ def _gemini() -> genai.Client:
     key = get_settings().gemini_api_key
     if not key:
         raise RuntimeError("GEMINI_API_KEY is empty — add it to your .env file.")
-    return genai.Client(api_key=key)
+    return genai.Client(
+        api_key=key,
+        # Fail fast and let OUR fallback switch models, instead of the SDK silently
+        # retrying an overloaded model for a long time: max 30 s per call, 1 attempt.
+        http_options=types.HttpOptions(
+            timeout=30_000,
+            retry_options=types.HttpRetryOptions(attempts=1),
+        ),
+    )
 
 
-RETRYABLE = {429, 500, 503}   # rate limit / server error / overloaded -> try the next model
+# rate limit / server error / bad gateway / overloaded / timeout -> try the next model
+RETRYABLE = {429, 500, 502, 503, 504}
 
 
 def generate(question: str, hits: list[dict]) -> tuple[str, str]:
@@ -67,6 +78,9 @@ def generate(question: str, hits: list[dict]) -> tuple[str, str]:
             if exc.code not in RETRYABLE:
                 raise                      # e.g. 400 bad request / 403 bad key: a real bug, stop
             print(f"[fallback] {model} failed with {exc.code}, trying next model...")
+            last_error = exc
+        except httpx.TransportError as exc:   # network dropped / client-side timeout
+            print(f"[fallback] {model} network error ({type(exc).__name__}), trying next model...")
             last_error = exc
     raise RuntimeError(f"All Gemini models failed. Last error: {last_error}")
 

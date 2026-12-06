@@ -39,3 +39,10 @@ def test_does_not_hide_real_errors(monkeypatch):
     with pytest.raises(errors.APIError):
         answerer.generate("q", [])
     assert models.calls == ["main"]
+
+
+def test_falls_back_on_timeout_504(monkeypatch):
+    """Found on 7 Dec 2026: an overloaded model hit our 30 s deadline and returned 504."""
+    models = use_fake(monkeypatch, failing={"main": 504})
+    assert answerer.generate("q", [])[1] == "backup"
+    assert models.calls == ["main", "backup"]
