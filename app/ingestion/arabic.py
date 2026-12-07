@@ -10,26 +10,32 @@ Each rule below fixes a problem we actually found in our PDFs (Step 2):
   4. Diacritics (تشكيل)            -> removed (optional)
   5. Arabic-Indic digits (٢٠٢٥)    -> 2025
   6. Extra spaces                   -> single space
+  7. Invisible direction marks (RLM/LRM, found in OCR output, Step 13) -> removed
 """
 from __future__ import annotations
 
 import re
 import unicodedata
 
-# Letters that look Arabic but come from Persian/Urdu keyboards or fonts
+# Letters that look Arabic but come from Persian/Urdu keyboards or fonts.
+# Written as code points (chr(0x...)) so invisible characters stay readable in the source.
 _CHAR_MAP = str.maketrans({
-    "ی": "ي",  # ی  Farsi yeh      -> ي
-    "ہ": "ه",  # ہ  heh goal       -> ه
-    "ک": "ك",  # ک  keheh          -> ك
-    "ـ": None,      # ـ  tatweel        -> removed
+    chr(0x06CC): chr(0x064A),  # Farsi yeh (ی) -> Arabic yeh (ي)
+    chr(0x06C1): chr(0x0647),  # heh goal  (ہ) -> heh (ه)
+    chr(0x06A9): chr(0x0643),  # keheh     (ک) -> kaf (ك)
+    chr(0x0640): None,         # tatweel   (ـ) -> removed
     # Arabic-Indic and Extended (Persian) digits -> ASCII digits
-    **{chr(0x0660 + d): str(d) for d in range(10)},  # ٠١٢٣٤٥٦٧٨٩
-    **{chr(0x06F0 + d): str(d) for d in range(10)},  # ۰۱۲۳۴۵۶۷۸۹
+    **{chr(0x0660 + d): str(d) for d in range(10)},
+    **{chr(0x06F0 + d): str(d) for d in range(10)},
+    # invisible direction / joiner marks (OCR and Word documents add them; they break matching)
+    **{chr(c): None for c in (0x200B, 0x200C, 0x200D, 0x200E, 0x200F, 0x061C, 0xFEFF)},
+    **{chr(c): None for c in range(0x202A, 0x202F)},   # LRE RLE PDF LRO RLO
+    **{chr(c): None for c in range(0x2066, 0x206A)},   # LRI RLI FSI PDI
 })
 
 # Harakat, tanween, shadda, sukun, superscript alef, Quranic marks
-_DIACRITICS = re.compile(r"[ؐ-ًؚ-ٰٟۖ-ۭ]")
-_SPACES = re.compile(r"[ \t ]+")
+_DIACRITICS = re.compile("[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED]")
+_SPACES = re.compile("[ \t\u00A0]+")
 
 
 def normalize_arabic(text: str, remove_diacritics: bool = True) -> str:
