@@ -8,6 +8,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from app.api.ask import router as ask_router
+from app.api.documents import router as documents_router
 from app.api.health import router as health_router
 from app.core.config import get_settings
 
@@ -20,6 +21,8 @@ async def lifespan(app: FastAPI):
 
     We load the 2 GB embedding model here, so the FIRST user does not wait for it.
     """
+    from app.db import init_db
+    init_db()   # create tables if they do not exist yet
     if settings.warmup_models:
         from app.retrieval.embedder import embed
         embed(["warmup"])
@@ -34,12 +37,13 @@ async def lifespan(app: FastAPI):
 app = FastAPI(
     title=settings.app_name,
     description="Trusted, source-grounded bilingual (Arabic-English) knowledge assistant",
-    version="0.3.0",
+    version="0.4.0",
     lifespan=lifespan,
 )
 
 app.include_router(health_router)
 app.include_router(ask_router)
+app.include_router(documents_router)
 
 
 @app.get("/")

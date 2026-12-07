@@ -40,6 +40,20 @@ class Settings(BaseSettings):
         models = [self.gemini_model] + [m.strip() for m in self.gemini_fallback_models.split(",")]
         return list(dict.fromkeys(m for m in models if m))
 
+    # Uploads
+    upload_dir: str = "data/raw/uploads"
+    max_upload_mb: int = 50
+
+    # Leave empty to use Postgres; tests set e.g. "sqlite:///test.db"
+    database_url_override: str = ""
+
+    @property
+    def database_url(self) -> str:
+        if self.database_url_override:
+            return self.database_url_override
+        return (f"postgresql+psycopg://{self.postgres_user}:{self.postgres_password}"
+                f"@{self.postgres_host}:{self.postgres_port}/{self.postgres_db}")
+
     @property
     def postgres_dsn(self) -> str:
         return (

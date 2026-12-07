@@ -58,7 +58,10 @@ def _pages_of(chunk) -> list[int]:
     return sorted(pages) or [0]
 
 
-def chunk_pdf(pdf_path: Path, page_range: tuple[int, int] | None = None) -> list[Chunk]:
+def chunk_pdf(pdf_path: Path, page_range: tuple[int, int] | None = None,
+              source_name: str | None = None) -> list[Chunk]:
+    """source_name = the name shown in citations (defaults to the file name on disk)."""
+    source_name = source_name or pdf_path.name
     converter = DocumentConverter()
     kwargs = {"page_range": page_range} if page_range else {}
     document = converter.convert(pdf_path, **kwargs).document
@@ -80,10 +83,10 @@ def chunk_pdf(pdf_path: Path, page_range: tuple[int, int] | None = None) -> list
             continue
         embed_text = clean(chunker.contextualize(raw))
         pages = _pages_of(raw)
-        chunk_id = hashlib.sha256(f"{pdf_path.name}:{index}".encode()).hexdigest()[:16]
+        chunk_id = hashlib.sha256(f"{source_name}:{index}".encode()).hexdigest()[:16]
         chunks.append(Chunk(
             chunk_id=chunk_id,
-            source_file=pdf_path.name,
+            source_file=source_name,
             chunk_index=index,
             page_start=pages[0],
             page_end=pages[-1],

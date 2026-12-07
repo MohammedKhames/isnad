@@ -51,6 +51,19 @@ def upsert_chunks(client: QdrantClient, chunks: list[Chunk], vectors: list[list[
     client.upsert(collection_name=COLLECTION, points=points, wait=True)
 
 
+def delete_by_source(client: QdrantClient, source_file: str) -> None:
+    """Remove every chunk of one document (used when a new version replaces it)."""
+    if not client.collection_exists(COLLECTION):
+        return
+    client.delete(
+        collection_name=COLLECTION,
+        points_selector=models.FilterSelector(filter=models.Filter(must=[
+            models.FieldCondition(key="source_file", match=models.MatchValue(value=source_file)),
+        ])),
+        wait=True,
+    )
+
+
 def search(client: QdrantClient, query_vector: list[float], top_k: int = 5) -> list[models.ScoredPoint]:
     return client.query_points(
         collection_name=COLLECTION,
