@@ -1,0 +1,14 @@
+question,expected_answer,question_lang,question_type,cross_lingual,source_file,page_start,page_end
+ما هي فترة الاختبار للموظف في الحكومة الاتحادية؟,ستة أشهر قابلة للتمديد لمدة مماثلة,ar,number,yes,uae_hr_law_en.pdf,7,7
+كم مدة الإجازة السنوية للعامل في السنة الأولى وفق قانون العمل المصري؟,خمسة عشر يوما,ar,number,no,eg_labor_law_ar.pdf,53,53
+How long is the probation period under the Egyptian labour law?,No more than three months,en,number,yes,eg_labor_law_ar.pdf,42,42
+ما هو الحد الأدنى للأجور في الكويت؟,لا تتوفر هذه المعلومة في المستندات المتاحة,ar,not_in_docs,no,,,
+What is the company's remote work policy for software engineers?,This information is not available in the provided documents.,en,not_in_docs,no,,,
+كم بدل السكن الشهري للموظف؟,لا تتوفر هذه المعلومة في المستندات المتاحة,ar,not_in_docs,no,,,
+ما هي نسبة أجر العمل الإضافي في السعودية؟,لا تتوفر هذه المعلومة في المستندات المتاحة,ar,not_in_docs,no,,,
+كم عدد أيام إجازة الأبوة في قانون العمل الكويتي؟,لا تتوفر هذه المعلومة في المستندات المتاحة,ar,not_in_docs,no,,,
+ما هو راتب المدير العام في الحكومة الاتحادية؟,لا تتوفر هذه المعلومة في المستندات المتاحة,ar,not_in_docs,no,,,
+What is the annual bonus percentage for federal employees?,This information is not available in the provided documents.,en,not_in_docs,no,,,
+How many days of paternity leave does the Qatari labour law give?,This information is not available in the provided documents.,en,not_in_docs,no,,,
+What health insurance plan do Egyptian private-sector workers get?,This information is not available in the provided documents.,en,not_in_docs,no,,,
+Can employees work from home two days a week?,This information is not available in the provided documents.,en,not_in_docs,no,,,
