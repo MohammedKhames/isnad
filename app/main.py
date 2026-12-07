@@ -24,13 +24,17 @@ async def lifespan(app: FastAPI):
         from app.retrieval.embedder import embed
         embed(["warmup"])
         print("Embedding model loaded and ready.")
+        if settings.use_reranker:
+            from app.retrieval.reranker import rerank_scores
+            rerank_scores("warmup", ["warmup"])
+            print("Reranker loaded and ready.")
     yield
 
 
 app = FastAPI(
     title=settings.app_name,
     description="Trusted, source-grounded bilingual (Arabic-English) knowledge assistant",
-    version="0.2.0",
+    version="0.3.0",
     lifespan=lifespan,
 )
 

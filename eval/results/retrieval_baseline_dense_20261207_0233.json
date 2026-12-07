@@ -1,0 +1,1078 @@
+{
+  "name": "baseline_dense",
+  "top_k": 10,
+  "reranker": false,
+  "candidates": null,
+  "summary": {
+    "ALL answerable": {
+      "n": 91,
+      "hit@1": 0.6483516483516484,
+      "hit@5": 0.9560439560439561,
+      "hit@10": 1.0,
+      "mrr": 0.7828274899703471
+    },
+    "question in Arabic": {
+      "n": 58,
+      "hit@1": 0.6724137931034483,
+      "hit@5": 0.9655172413793104,
+      "hit@10": 1.0,
+      "mrr": 0.8006226053639847
+    },
+    "question in English": {
+      "n": 33,
+      "hit@1": 0.6060606060606061,
+      "hit@5": 0.9393939393939394,
+      "hit@10": 1.0,
+      "mrr": 0.7515512265512266
+    },
+    "same language": {
+      "n": 55,
+      "hit@1": 0.7090909090909091,
+      "hit@5": 0.9818181818181818,
+      "hit@10": 1.0,
+      "mrr": 0.821060606060606
+    },
+    "cross-lingual": {
+      "n": 36,
+      "hit@1": 0.5555555555555556,
+      "hit@5": 0.9166666666666666,
+      "hit@10": 1.0,
+      "mrr": 0.7244157848324515
+    }
+  },
+  "by_file": {
+    "eg_labor_law_ar.pdf": {
+      "n": 64,
+      "hit@1": 0.703125,
+      "hit@5": 0.953125,
+      "hit@10": 1.0,
+      "mrr": 0.8014508928571429
+    },
+    "uae_hr_faq_en.pdf": {
+      "n": 13,
+      "hit@1": 0.5384615384615384,
+      "hit@5": 0.9230769230769231,
+      "hit@10": 1.0,
+      "mrr": 0.7264957264957265
+    },
+    "uae_hr_law_en.pdf": {
+      "n": 14,
+      "hit@1": 0.5,
+      "hit@5": 1.0,
+      "hit@10": 1.0,
+      "mrr": 0.75
+    }
+  },
+  "rows": [
+    {
+      "id": "g001",
+      "answerable": true,
+      "question_lang": "en",
+      "cross_lingual": true,
+      "source_file": "eg_labor_law_ar.pdf",
+      "rank": 2,
+      "top1_score": 0.519776,
+      "top1_source": "eg_labor_law_ar.pdf p.33"
+    },
+    {
+      "id": "g002",
+      "answerable": true,
+      "question_lang": "ar",
+      "cross_lingual": false,
+      "source_file": "eg_labor_law_ar.pdf",
+      "rank": 1,
+      "top1_score": 0.68508935,
+      "top1_source": "eg_labor_law_ar.pdf p.9"
+    },
+    {
+      "id": "g003",
+      "answerable": true,
+      "question_lang": "ar",
+      "cross_lingual": false,
+      "source_file": "eg_labor_law_ar.pdf",
+      "rank": 1,
+      "top1_score": 0.7059529,
+      "top1_source": "eg_labor_law_ar.pdf p.73"
+    },
+    {
+      "id": "g004",
+      "answerable": true,
+      "question_lang": "en",
+      "cross_lingual": true,
+      "source_file": "eg_labor_law_ar.pdf",
+      "rank": 7,
+      "top1_score": 0.63822335,
+      "top1_source": "uae_hr_law_en.pdf p.10"
+    },
+    {
+      "id": "g005",
+      "answerable": true,
+      "question_lang": "en",
+      "cross_lingual": true,
+      "source_file": "eg_labor_law_ar.pdf",
+      "rank": 1,
+      "top1_score": 0.6290387,
+      "top1_source": "eg_labor_law_ar.pdf p.61"
+    },
+    {
+      "id": "g006",
+      "answerable": true,
+      "question_lang": "ar",
+      "cross_lingual": false,
+      "source_file": "eg_labor_law_ar.pdf",
+      "rank": 1,
+      "top1_score": 0.6296464,
+      "top1_source": "eg_labor_law_ar.pdf p.40"
+    },
+    {
+      "id": "g007",
+      "answerable": true,
+      "question_lang": "ar",
+      "cross_lingual": false,
+      "source_file": "eg_labor_law_ar.pdf",
+      "rank": 1,
+      "top1_score": 0.6772676,
+      "top1_source": "eg_labor_law_ar.pdf p.30"
+    },
+    {
+      "id": "g008",
+      "answerable": true,
+      "question_lang": "ar",
+      "cross_lingual": false,
+      "source_file": "eg_labor_law_ar.pdf",
+      "rank": 1,
+      "top1_score": 0.7214378,
+      "top1_source": "eg_labor_law_ar.pdf p.26"
+    },
+    {
+      "id": "g009",
+      "answerable": true,
+      "question_lang": "en",
+      "cross_lingual": true,
+      "source_file": "eg_labor_law_ar.pdf",
+      "rank": 1,
+      "top1_score": 0.56953984,
+      "top1_source": "eg_labor_law_ar.pdf p.107"
+    },
+    {
+      "id": "g010",
+      "answerable": true,
+      "question_lang": "ar",
+      "cross_lingual": false,
+      "source_file": "eg_labor_law_ar.pdf",
+      "rank": 1,
+      "top1_score": 0.6799739,
+      "top1_source": "eg_labor_law_ar.pdf p.11"
+    },
+    {
+      "id": "g011",
+      "answerable": true,
+      "question_lang": "ar",
+      "cross_lingual": false,
+      "source_file": "eg_labor_law_ar.pdf",
+      "rank": 1,
+      "top1_score": 0.63140684,
+      "top1_source": "eg_labor_law_ar.pdf p.11"
+    },
+    {
+      "id": "g012",
+      "answerable": true,
+      "question_lang": "en",
+      "cross_lingual": true,
+      "source_file": "eg_labor_law_ar.pdf",
+      "rank": 1,
+      "top1_score": 0.62343746,
+      "top1_source": "eg_labor_law_ar.pdf p.28"
+    },
+    {
+      "id": "g013",
+      "answerable": true,
+      "question_lang": "ar",
+      "cross_lingual": false,
+      "source_file": "eg_labor_law_ar.pdf",
+      "rank": 1,
+      "top1_score": 0.62474626,
+      "top1_source": "eg_labor_law_ar.pdf p.60"
+    },
+    {
+      "id": "g014",
+      "answerable": true,
+      "question_lang": "en",
+      "cross_lingual": true,
+      "source_file": "eg_labor_law_ar.pdf",
+      "rank": 8,
+      "top1_score": 0.5479747,
+      "top1_source": "eg_labor_law_ar.pdf p.28"
+    },
+    {
+      "id": "g015",
+      "answerable": true,
+      "question_lang": "ar",
+      "cross_lingual": true,
+      "source_file": "uae_hr_law_en.pdf",
+      "rank": 2,
+      "top1_score": 0.53726006,
+      "top1_source": "eg_labor_law_ar.pdf p.55"
+    },
+    {
+      "id": "g016",
+      "answerable": true,
+      "question_lang": "en",
+      "cross_lingual": true,
+      "source_file": "eg_labor_law_ar.pdf",
+      "rank": 3,
+      "top1_score": 0.58552265,
+      "top1_source": "uae_hr_law_en.pdf p.5"
+    },
+    {
+      "id": "g017",
+      "answerable": true,
+      "question_lang": "ar",
+      "cross_lingual": false,
+      "source_file": "eg_labor_law_ar.pdf",
+      "rank": 1,
+      "top1_score": 0.7133115,
+      "top1_source": "eg_labor_law_ar.pdf p.55"
+    },
+    {
+      "id": "g018",
+      "answerable": true,
+      "question_lang": "ar",
+      "cross_lingual": false,
+      "source_file": "eg_labor_law_ar.pdf",
+      "rank": 4,
+      "top1_score": 0.6265768,
+      "top1_source": "eg_labor_law_ar.pdf p.107"
+    },
+    {
+      "id": "g019",
+      "answerable": true,
+      "question_lang": "ar",
+      "cross_lingual": false,
+      "source_file": "eg_labor_law_ar.pdf",
+      "rank": 1,
+      "top1_score": 0.6748115,
+      "top1_source": "eg_labor_law_ar.pdf p.61"
+    },
+    {
+      "id": "g020",
+      "answerable": true,
+      "question_lang": "en",
+      "cross_lingual": false,
+      "source_file": "uae_hr_faq_en.pdf",
+      "rank": 2,
+      "top1_score": 0.6511485,
+      "top1_source": "uae_hr_law_en.pdf p.9"
+    },
+    {
+      "id": "g021",
+      "answerable": true,
+      "question_lang": "ar",
+      "cross_lingual": false,
+      "source_file": "eg_labor_law_ar.pdf",
+      "rank": 1,
+      "top1_score": 0.6669404,
+      "top1_source": "eg_labor_law_ar.pdf p.73"
+    },
+    {
+      "id": "g022",
+      "answerable": true,
+      "question_lang": "ar",
+      "cross_lingual": false,
+      "source_file": "eg_labor_law_ar.pdf",
+      "rank": 3,
+      "top1_score": 0.5309806,
+      "top1_source": "eg_labor_law_ar.pdf p.45"
+    },
+    {
+      "id": "g023",
+      "answerable": true,
+      "question_lang": "en",
+      "cross_lingual": true,
+      "source_file": "eg_labor_law_ar.pdf",
+      "rank": 1,
+      "top1_score": 0.5507828,
+      "top1_source": "eg_labor_law_ar.pdf p.96"
+    },
+    {
+      "id": "g024",
+      "answerable": true,
+      "question_lang": "ar",
+      "cross_lingual": false,
+      "source_file": "eg_labor_law_ar.pdf",
+      "rank": 1,
+      "top1_score": 0.6014401,
+      "top1_source": "eg_labor_law_ar.pdf p.102"
+    },
+    {
+      "id": "g025",
+      "answerable": true,
+      "question_lang": "ar",
+      "cross_lingual": false,
+      "source_file": "eg_labor_law_ar.pdf",
+      "rank": 2,
+      "top1_score": 0.6002571,
+      "top1_source": "eg_labor_law_ar.pdf p.25"
+    },
+    {
+      "id": "g026",
+      "answerable": true,
+      "question_lang": "ar",
+      "cross_lingual": false,
+      "source_file": "eg_labor_law_ar.pdf",
+      "rank": 1,
+      "top1_score": 0.6692414,
+      "top1_source": "eg_labor_law_ar.pdf p.88"
+    },
+    {
+      "id": "g027",
+      "answerable": true,
+      "question_lang": "ar",
+      "cross_lingual": false,
+      "source_file": "eg_labor_law_ar.pdf",
+      "rank": 1,
+      "top1_score": 0.64715445,
+      "top1_source": "eg_labor_law_ar.pdf p.59"
+    },
+    {
+      "id": "g028",
+      "answerable": true,
+      "question_lang": "ar",
+      "cross_lingual": false,
+      "source_file": "eg_labor_law_ar.pdf",
+      "rank": 2,
+      "top1_score": 0.63185805,
+      "top1_source": "eg_labor_law_ar.pdf p.68"
+    },
+    {
+      "id": "g029",
+      "answerable": true,
+      "question_lang": "en",
+      "cross_lingual": false,
+      "source_file": "uae_hr_law_en.pdf",
+      "rank": 1,
+      "top1_score": 0.6730775,
+      "top1_source": "uae_hr_law_en.pdf p.14"
+    },
+    {
+      "id": "g030",
+      "answerable": true,
+      "question_lang": "ar",
+      "cross_lingual": false,
+      "source_file": "eg_labor_law_ar.pdf",
+      "rank": 1,
+      "top1_score": 0.7126508,
+      "top1_source": "eg_labor_law_ar.pdf p.24"
+    },
+    {
+      "id": "g031",
+      "answerable": true,
+      "question_lang": "ar",
+      "cross_lingual": false,
+      "source_file": "eg_labor_law_ar.pdf",
+      "rank": 1,
+      "top1_score": 0.7183112,
+      "top1_source": "eg_labor_law_ar.pdf p.31"
+    },
+    {
+      "id": "g032",
+      "answerable": true,
+      "question_lang": "ar",
+      "cross_lingual": true,
+      "source_file": "uae_hr_law_en.pdf",
+      "rank": 1,
+      "top1_score": 0.5300249,
+      "top1_source": "uae_hr_law_en.pdf p.6"
+    },
+    {
+      "id": "g033",
+      "answerable": true,
+      "question_lang": "ar",
+      "cross_lingual": false,
+      "source_file": "eg_labor_law_ar.pdf",
+      "rank": 1,
+      "top1_score": 0.5895815,
+      "top1_source": "eg_labor_law_ar.pdf p.97"
+    },
+    {
+      "id": "g034",
+      "answerable": true,
+      "question_lang": "en",
+      "cross_lingual": true,
+      "source_file": "eg_labor_law_ar.pdf",
+      "rank": 1,
+      "top1_score": 0.58278835,
+      "top1_source": "eg_labor_law_ar.pdf p.48"
+    },
+    {
+      "id": "g035",
+      "answerable": true,
+      "question_lang": "ar",
+      "cross_lingual": false,
+      "source_file": "eg_labor_law_ar.pdf",
+      "rank": 1,
+      "top1_score": 0.67872685,
+      "top1_source": "eg_labor_law_ar.pdf p.17"
+    },
+    {
+      "id": "g036",
+      "answerable": true,
+      "question_lang": "ar",
+      "cross_lingual": false,
+      "source_file": "eg_labor_law_ar.pdf",
+      "rank": 1,
+      "top1_score": 0.7491689,
+      "top1_source": "eg_labor_law_ar.pdf p.15"
+    },
+    {
+      "id": "g037",
+      "answerable": true,
+      "question_lang": "ar",
+      "cross_lingual": false,
+      "source_file": "eg_labor_law_ar.pdf",
+      "rank": 1,
+      "top1_score": 0.63946503,
+      "top1_source": "eg_labor_law_ar.pdf p.53"
+    },
+    {
+      "id": "g038",
+      "answerable": true,
+      "question_lang": "en",
+      "cross_lingual": true,
+      "source_file": "eg_labor_law_ar.pdf",
+      "rank": 3,
+      "top1_score": 0.5534384,
+      "top1_source": "eg_labor_law_ar.pdf p.15"
+    },
+    {
+      "id": "g039",
+      "answerable": true,
+      "question_lang": "ar",
+      "cross_lingual": false,
+      "source_file": "eg_labor_law_ar.pdf",
+      "rank": 1,
+      "top1_score": 0.6174848,
+      "top1_source": "eg_labor_law_ar.pdf p.51"
+    },
+    {
+      "id": "g040",
+      "answerable": true,
+      "question_lang": "en",
+      "cross_lingual": false,
+      "source_file": "uae_hr_law_en.pdf",
+      "rank": 1,
+      "top1_score": 0.6529515,
+      "top1_source": "uae_hr_law_en.pdf p.13"
+    },
+    {
+      "id": "g041",
+      "answerable": true,
+      "question_lang": "ar",
+      "cross_lingual": false,
+      "source_file": "eg_labor_law_ar.pdf",
+      "rank": 4,
+      "top1_score": 0.6349022,
+      "top1_source": "eg_labor_law_ar.pdf p.108"
+    },
+    {
+      "id": "g042",
+      "answerable": true,
+      "question_lang": "en",
+      "cross_lingual": true,
+      "source_file": "eg_labor_law_ar.pdf",
+      "rank": 1,
+      "top1_score": 0.5625256,
+      "top1_source": "eg_labor_law_ar.pdf p.78"
+    },
+    {
+      "id": "g043",
+      "answerable": true,
+      "question_lang": "ar",
+      "cross_lingual": false,
+      "source_file": "eg_labor_law_ar.pdf",
+      "rank": 1,
+      "top1_score": 0.68076664,
+      "top1_source": "eg_labor_law_ar.pdf p.38"
+    },
+    {
+      "id": "g044",
+      "answerable": true,
+      "question_lang": "en",
+      "cross_lingual": false,
+      "source_file": "uae_hr_law_en.pdf",
+      "rank": 2,
+      "top1_score": 0.643516,
+      "top1_source": "uae_hr_law_en.pdf p.4"
+    },
+    {
+      "id": "g045",
+      "answerable": true,
+      "question_lang": "ar",
+      "cross_lingual": false,
+      "source_file": "eg_labor_law_ar.pdf",
+      "rank": 1,
+      "top1_score": 0.57259667,
+      "top1_source": "eg_labor_law_ar.pdf p.8"
+    },
+    {
+      "id": "g046",
+      "answerable": true,
+      "question_lang": "ar",
+      "cross_lingual": false,
+      "source_file": "eg_labor_law_ar.pdf",
+      "rank": 3,
+      "top1_score": 0.64410794,
+      "top1_source": "eg_labor_law_ar.pdf p.101"
+    },
+    {
+      "id": "g047",
+      "answerable": true,
+      "question_lang": "ar",
+      "cross_lingual": false,
+      "source_file": "eg_labor_law_ar.pdf",
+      "rank": 2,
+      "top1_score": 0.6437616,
+      "top1_source": "eg_labor_law_ar.pdf p.98"
+    },
+    {
+      "id": "g048",
+      "answerable": true,
+      "question_lang": "en",
+      "cross_lingual": true,
+      "source_file": "eg_labor_law_ar.pdf",
+      "rank": 1,
+      "top1_score": 0.59750116,
+      "top1_source": "eg_labor_law_ar.pdf p.71"
+    },
+    {
+      "id": "g049",
+      "answerable": true,
+      "question_lang": "ar",
+      "cross_lingual": false,
+      "source_file": "eg_labor_law_ar.pdf",
+      "rank": 1,
+      "top1_score": 0.62130475,
+      "top1_source": "eg_labor_law_ar.pdf p.20"
+    },
+    {
+      "id": "g050",
+      "answerable": true,
+      "question_lang": "en",
+      "cross_lingual": true,
+      "source_file": "eg_labor_law_ar.pdf",
+      "rank": 3,
+      "top1_score": 0.59447527,
+      "top1_source": "eg_labor_law_ar.pdf p.51"
+    },
+    {
+      "id": "g051",
+      "answerable": true,
+      "question_lang": "ar",
+      "cross_lingual": false,
+      "source_file": "eg_labor_law_ar.pdf",
+      "rank": 3,
+      "top1_score": 0.57262325,
+      "top1_source": "eg_labor_law_ar.pdf p.108"
+    },
+    {
+      "id": "g052",
+      "answerable": true,
+      "question_lang": "en",
+      "cross_lingual": true,
+      "source_file": "eg_labor_law_ar.pdf",
+      "rank": 1,
+      "top1_score": 0.62137306,
+      "top1_source": "eg_labor_law_ar.pdf p.73"
+    },
+    {
+      "id": "g053",
+      "answerable": true,
+      "question_lang": "en",
+      "cross_lingual": true,
+      "source_file": "eg_labor_law_ar.pdf",
+      "rank": 1,
+      "top1_score": 0.62759006,
+      "top1_source": "eg_labor_law_ar.pdf p.43"
+    },
+    {
+      "id": "g054",
+      "answerable": true,
+      "question_lang": "ar",
+      "cross_lingual": false,
+      "source_file": "eg_labor_law_ar.pdf",
+      "rank": 8,
+      "top1_score": 0.61344784,
+      "top1_source": "eg_labor_law_ar.pdf p.48"
+    },
+    {
+      "id": "g055",
+      "answerable": true,
+      "question_lang": "ar",
+      "cross_lingual": false,
+      "source_file": "eg_labor_law_ar.pdf",
+      "rank": 2,
+      "top1_score": 0.6540904,
+      "top1_source": "eg_labor_law_ar.pdf p.80"
+    },
+    {
+      "id": "g056",
+      "answerable": true,
+      "question_lang": "ar",
+      "cross_lingual": false,
+      "source_file": "eg_labor_law_ar.pdf",
+      "rank": 1,
+      "top1_score": 0.7219591,
+      "top1_source": "eg_labor_law_ar.pdf p.79"
+    },
+    {
+      "id": "g057",
+      "answerable": true,
+      "question_lang": "ar",
+      "cross_lingual": false,
+      "source_file": "eg_labor_law_ar.pdf",
+      "rank": 5,
+      "top1_score": 0.5922849,
+      "top1_source": "eg_labor_law_ar.pdf p.107"
+    },
+    {
+      "id": "g058",
+      "answerable": true,
+      "question_lang": "en",
+      "cross_lingual": true,
+      "source_file": "eg_labor_law_ar.pdf",
+      "rank": 1,
+      "top1_score": 0.58163416,
+      "top1_source": "eg_labor_law_ar.pdf p.51"
+    },
+    {
+      "id": "g059",
+      "answerable": true,
+      "question_lang": "en",
+      "cross_lingual": true,
+      "source_file": "eg_labor_law_ar.pdf",
+      "rank": 5,
+      "top1_score": 0.5675242,
+      "top1_source": "eg_labor_law_ar.pdf p.73"
+    },
+    {
+      "id": "g060",
+      "answerable": true,
+      "question_lang": "en",
+      "cross_lingual": true,
+      "source_file": "eg_labor_law_ar.pdf",
+      "rank": 2,
+      "top1_score": 0.6259228,
+      "top1_source": "eg_labor_law_ar.pdf p.24"
+    },
+    {
+      "id": "g061",
+      "answerable": true,
+      "question_lang": "en",
+      "cross_lingual": true,
+      "source_file": "eg_labor_law_ar.pdf",
+      "rank": 1,
+      "top1_score": 0.5797116,
+      "top1_source": "eg_labor_law_ar.pdf p.90"
+    },
+    {
+      "id": "g062",
+      "answerable": true,
+      "question_lang": "en",
+      "cross_lingual": true,
+      "source_file": "eg_labor_law_ar.pdf",
+      "rank": 1,
+      "top1_score": 0.59555686,
+      "top1_source": "eg_labor_law_ar.pdf p.12"
+    },
+    {
+      "id": "g063",
+      "answerable": true,
+      "question_lang": "en",
+      "cross_lingual": false,
+      "source_file": "uae_hr_faq_en.pdf",
+      "rank": 1,
+      "top1_score": 0.7436218,
+      "top1_source": "uae_hr_faq_en.pdf p.5"
+    },
+    {
+      "id": "g064",
+      "answerable": true,
+      "question_lang": "ar",
+      "cross_lingual": false,
+      "source_file": "eg_labor_law_ar.pdf",
+      "rank": 1,
+      "top1_score": 0.6730059,
+      "top1_source": "eg_labor_law_ar.pdf p.85"
+    },
+    {
+      "id": "g065",
+      "answerable": true,
+      "question_lang": "ar",
+      "cross_lingual": false,
+      "source_file": "eg_labor_law_ar.pdf",
+      "rank": 1,
+      "top1_score": 0.7242168,
+      "top1_source": "eg_labor_law_ar.pdf p.33"
+    },
+    {
+      "id": "g066",
+      "answerable": true,
+      "question_lang": "ar",
+      "cross_lingual": false,
+      "source_file": "eg_labor_law_ar.pdf",
+      "rank": 1,
+      "top1_score": 0.67363256,
+      "top1_source": "eg_labor_law_ar.pdf p.98"
+    },
+    {
+      "id": "g067",
+      "answerable": true,
+      "question_lang": "ar",
+      "cross_lingual": false,
+      "source_file": "eg_labor_law_ar.pdf",
+      "rank": 1,
+      "top1_score": 0.6850146,
+      "top1_source": "eg_labor_law_ar.pdf p.42"
+    },
+    {
+      "id": "g068",
+      "answerable": true,
+      "question_lang": "ar",
+      "cross_lingual": true,
+      "source_file": "uae_hr_faq_en.pdf",
+      "rank": 1,
+      "top1_score": 0.6623588,
+      "top1_source": "uae_hr_faq_en.pdf p.2"
+    },
+    {
+      "id": "g069",
+      "answerable": true,
+      "question_lang": "ar",
+      "cross_lingual": false,
+      "source_file": "eg_labor_law_ar.pdf",
+      "rank": 1,
+      "top1_score": 0.6954384,
+      "top1_source": "eg_labor_law_ar.pdf p.33"
+    },
+    {
+      "id": "g070",
+      "answerable": true,
+      "question_lang": "ar",
+      "cross_lingual": false,
+      "source_file": "eg_labor_law_ar.pdf",
+      "rank": 1,
+      "top1_score": 0.6830362,
+      "top1_source": "eg_labor_law_ar.pdf p.16"
+    },
+    {
+      "id": "g071",
+      "answerable": true,
+      "question_lang": "ar",
+      "cross_lingual": true,
+      "source_file": "uae_hr_faq_en.pdf",
+      "rank": 2,
+      "top1_score": 0.607286,
+      "top1_source": "uae_hr_law_en.pdf p.13"
+    },
+    {
+      "id": "g072",
+      "answerable": true,
+      "question_lang": "ar",
+      "cross_lingual": true,
+      "source_file": "uae_hr_faq_en.pdf",
+      "rank": 2,
+      "top1_score": 0.6437892,
+      "top1_source": "uae_hr_law_en.pdf p.6"
+    },
+    {
+      "id": "g073",
+      "answerable": true,
+      "question_lang": "ar",
+      "cross_lingual": true,
+      "source_file": "uae_hr_faq_en.pdf",
+      "rank": 2,
+      "top1_score": 0.5803542,
+      "top1_source": "uae_hr_law_en.pdf p.6"
+    },
+    {
+      "id": "g074",
+      "answerable": true,
+      "question_lang": "ar",
+      "cross_lingual": true,
+      "source_file": "uae_hr_faq_en.pdf",
+      "rank": 1,
+      "top1_score": 0.6042605,
+      "top1_source": "uae_hr_faq_en.pdf p.7"
+    },
+    {
+      "id": "g075",
+      "answerable": true,
+      "question_lang": "ar",
+      "cross_lingual": true,
+      "source_file": "uae_hr_faq_en.pdf",
+      "rank": 9,
+      "top1_score": 0.5817837,
+      "top1_source": "uae_hr_law_en.pdf p.13"
+    },
+    {
+      "id": "g076",
+      "answerable": true,
+      "question_lang": "en",
+      "cross_lingual": false,
+      "source_file": "uae_hr_faq_en.pdf",
+      "rank": 1,
+      "top1_score": 0.6912139,
+      "top1_source": "uae_hr_faq_en.pdf p.7"
+    },
+    {
+      "id": "g077",
+      "answerable": true,
+      "question_lang": "en",
+      "cross_lingual": false,
+      "source_file": "uae_hr_faq_en.pdf",
+      "rank": 1,
+      "top1_score": 0.59323245,
+      "top1_source": "uae_hr_faq_en.pdf p.7"
+    },
+    {
+      "id": "g078",
+      "answerable": true,
+      "question_lang": "ar",
+      "cross_lingual": true,
+      "source_file": "uae_hr_faq_en.pdf",
+      "rank": 1,
+      "top1_score": 0.68053985,
+      "top1_source": "uae_hr_faq_en.pdf p.8"
+    },
+    {
+      "id": "g079",
+      "answerable": true,
+      "question_lang": "en",
+      "cross_lingual": false,
+      "source_file": "uae_hr_faq_en.pdf",
+      "rank": 3,
+      "top1_score": 0.6370194,
+      "top1_source": "uae_hr_law_en.pdf p.4"
+    },
+    {
+      "id": "g080",
+      "answerable": true,
+      "question_lang": "en",
+      "cross_lingual": false,
+      "source_file": "uae_hr_faq_en.pdf",
+      "rank": 1,
+      "top1_score": 0.83487964,
+      "top1_source": "uae_hr_faq_en.pdf p.5"
+    },
+    {
+      "id": "g081",
+      "answerable": true,
+      "question_lang": "ar",
+      "cross_lingual": true,
+      "source_file": "uae_hr_law_en.pdf",
+      "rank": 2,
+      "top1_score": 0.66284823,
+      "top1_source": "uae_hr_faq_en.pdf p.7"
+    },
+    {
+      "id": "g082",
+      "answerable": true,
+      "question_lang": "ar",
+      "cross_lingual": true,
+      "source_file": "uae_hr_law_en.pdf",
+      "rank": 1,
+      "top1_score": 0.63344175,
+      "top1_source": "uae_hr_law_en.pdf p.4"
+    },
+    {
+      "id": "g083",
+      "answerable": true,
+      "question_lang": "en",
+      "cross_lingual": false,
+      "source_file": "uae_hr_law_en.pdf",
+      "rank": 2,
+      "top1_score": 0.64892066,
+      "top1_source": "uae_hr_law_en.pdf p.4"
+    },
+    {
+      "id": "g084",
+      "answerable": true,
+      "question_lang": "ar",
+      "cross_lingual": true,
+      "source_file": "uae_hr_law_en.pdf",
+      "rank": 1,
+      "top1_score": 0.64939874,
+      "top1_source": "uae_hr_law_en.pdf p.7"
+    },
+    {
+      "id": "g085",
+      "answerable": true,
+      "question_lang": "en",
+      "cross_lingual": false,
+      "source_file": "uae_hr_law_en.pdf",
+      "rank": 2,
+      "top1_score": 0.7022126,
+      "top1_source": "uae_hr_faq_en.pdf p.8"
+    },
+    {
+      "id": "g086",
+      "answerable": true,
+      "question_lang": "en",
+      "cross_lingual": false,
+      "source_file": "uae_hr_law_en.pdf",
+      "rank": 1,
+      "top1_score": 0.62804735,
+      "top1_source": "uae_hr_law_en.pdf p.11"
+    },
+    {
+      "id": "g087",
+      "answerable": true,
+      "question_lang": "ar",
+      "cross_lingual": true,
+      "source_file": "uae_hr_law_en.pdf",
+      "rank": 2,
+      "top1_score": 0.5677531,
+      "top1_source": "uae_hr_law_en.pdf p.16"
+    },
+    {
+      "id": "g088",
+      "answerable": true,
+      "question_lang": "ar",
+      "cross_lingual": true,
+      "source_file": "uae_hr_law_en.pdf",
+      "rank": 1,
+      "top1_score": 0.59535027,
+      "top1_source": "uae_hr_law_en.pdf p.10"
+    },
+    {
+      "id": "m001",
+      "answerable": true,
+      "question_lang": "ar",
+      "cross_lingual": true,
+      "source_file": "uae_hr_law_en.pdf",
+      "rank": 2,
+      "top1_score": 0.6146345,
+      "top1_source": "eg_labor_law_ar.pdf p.42"
+    },
+    {
+      "id": "m002",
+      "answerable": true,
+      "question_lang": "ar",
+      "cross_lingual": false,
+      "source_file": "eg_labor_law_ar.pdf",
+      "rank": 1,
+      "top1_score": 0.6609268,
+      "top1_source": "eg_labor_law_ar.pdf p.53"
+    },
+    {
+      "id": "m003",
+      "answerable": true,
+      "question_lang": "en",
+      "cross_lingual": true,
+      "source_file": "eg_labor_law_ar.pdf",
+      "rank": 1,
+      "top1_score": 0.58537734,
+      "top1_source": "eg_labor_law_ar.pdf p.42"
+    },
+    {
+      "id": "m004",
+      "answerable": false,
+      "question_lang": "ar",
+      "cross_lingual": false,
+      "source_file": null,
+      "rank": null,
+      "top1_score": 0.5640904,
+      "top1_source": "eg_labor_law_ar.pdf p.47"
+    },
+    {
+      "id": "m005",
+      "answerable": false,
+      "question_lang": "en",
+      "cross_lingual": false,
+      "source_file": null,
+      "rank": null,
+      "top1_score": 0.50581056,
+      "top1_source": "uae_hr_faq_en.pdf p.6"
+    },
+    {
+      "id": "m006",
+      "answerable": false,
+      "question_lang": "ar",
+      "cross_lingual": false,
+      "source_file": null,
+      "rank": null,
+      "top1_score": 0.5409135,
+      "top1_source": "eg_labor_law_ar.pdf p.48"
+    },
+    {
+      "id": "m007",
+      "answerable": false,
+      "question_lang": "ar",
+      "cross_lingual": false,
+      "source_file": null,
+      "rank": null,
+      "top1_score": 0.5152246,
+      "top1_source": "eg_labor_law_ar.pdf p.5"
+    },
+    {
+      "id": "m008",
+      "answerable": false,
+      "question_lang": "ar",
+      "cross_lingual": false,
+      "source_file": null,
+      "rank": null,
+      "top1_score": 0.56491995,
+      "top1_source": "uae_hr_faq_en.pdf p.4"
+    },
+    {
+      "id": "m009",
+      "answerable": false,
+      "question_lang": "ar",
+      "cross_lingual": false,
+      "source_file": null,
+      "rank": null,
+      "top1_score": 0.51857394,
+      "top1_source": "uae_hr_law_en.pdf p.5"
+    },
+    {
+      "id": "m010",
+      "answerable": false,
+      "question_lang": "en",
+      "cross_lingual": false,
+      "source_file": null,
+      "rank": null,
+      "top1_score": 0.5113976,
+      "top1_source": "eg_labor_law_ar.pdf p.17"
+    },
+    {
+      "id": "m011",
+      "answerable": false,
+      "question_lang": "en",
+      "cross_lingual": false,
+      "source_file": null,
+      "rank": null,
+      "top1_score": 0.57020223,
+      "top1_source": "uae_hr_faq_en.pdf p.4"
+    },
+    {
+      "id": "m012",
+      "answerable": false,
+      "question_lang": "en",
+      "cross_lingual": false,
+      "source_file": null,
+      "rank": null,
+      "top1_score": 0.52470005,
+      "top1_source": "uae_hr_law_en.pdf p.5"
+    },
+    {
+      "id": "m013",
+      "answerable": false,
+      "question_lang": "en",
+      "cross_lingual": false,
+      "source_file": null,
+      "rank": null,
+      "top1_score": 0.6136308,
+      "top1_source": "eg_labor_law_ar.pdf p.51"
+    }
+  ]
+}

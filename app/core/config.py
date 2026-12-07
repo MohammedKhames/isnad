@@ -24,6 +24,10 @@ class Settings(BaseSettings):
     qdrant_url: str = "http://localhost:6333"
     redis_url: str = "redis://localhost:6379/0"
 
+    # Retrieval
+    use_reranker: bool = True
+    rerank_candidates: int = 30   # how many embedding results the reranker re-scores
+
     # LLM (Gemini). The key lives ONLY in .env — never in code, never on GitHub.
     gemini_api_key: str = ""
     gemini_model: str = "gemini-2.5-flash"

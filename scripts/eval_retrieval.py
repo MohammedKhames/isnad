@@ -11,7 +11,9 @@ For "not in documents" questions there is no right chunk; we report their top-1
 score next to the answerable ones — the gap tells us if a score threshold
 could later detect unanswerable questions.
 
-Run:  uv run python scripts/eval_retrieval.py --name baseline_dense
+Run:
+  uv run python scripts/eval_retrieval.py --name baseline_dense --no-rerank
+  uv run python scripts/eval_retrieval.py --name dense_rerank30
 """
 from __future__ import annotations
 
@@ -25,7 +27,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from app.ingestion.arabic import normalize_arabic  # noqa: E402
 from app.retrieval.embedder import embed  # noqa: E402
-from app.retrieval.vector_store import get_client, search  # noqa: E402
+from app.retrieval.pipeline import retrieve  # noqa: E402
 
 GOLD = Path("eval/gold_qa.jsonl")
 RESULTS_DIR = Path("eval/results")
@@ -70,16 +72,19 @@ def print_table(title: str, groups: dict[str, dict]) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--name", default="run", help="label for this experiment, e.g. baseline_dense")
+    parser.add_argument("--no-rerank", action="store_true", help="dense retrieval only")
+    parser.add_argument("--candidates", type=int, default=30, help="candidates given to the reranker")
     args = parser.parse_args()
+    use_reranker = not args.no_rerank
 
     items = [json.loads(line) for line in GOLD.read_text(encoding="utf-8").splitlines()]
     questions = [normalize_arabic(i["question"]) for i in items]
     vectors = embed(questions)             # one batch for all questions: much faster
-    client = get_client()
 
     rows = []
-    for item, vector in zip(items, vectors, strict=True):
-        hits = search(client, vector, top_k=TOP_K)
+    for item, question, vector in zip(items, questions, vectors, strict=True):
+        hits = retrieve(question, vector, top_k=TOP_K, use_reranker=use_reranker,
+                        candidates=max(args.candidates, TOP_K))
         rows.append({
             "id": item["id"],
             "answerable": item["answerable"],
@@ -102,7 +107,8 @@ def main() -> None:
     by_file = {f: summarize([r for r in answerable if r["source_file"] == f])
                for f in sorted({r["source_file"] for r in answerable})}
 
-    print(f"\n=== Retrieval evaluation: {args.name}  ({len(rows)} questions) ===")
+    setup = f"dense + reranker (top {args.candidates})" if use_reranker else "dense only"
+    print(f"\n=== Retrieval evaluation: {args.name}  [{setup}]  ({len(rows)} questions) ===")
     print_table("Overall and by language", groups)
     print_table("By source file", by_file)
 
@@ -118,7 +124,8 @@ def main() -> None:
 
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
     out = RESULTS_DIR / f"retrieval_{args.name}_{datetime.now():%Y%m%d_%H%M}.json"
-    out.write_text(json.dumps({"name": args.name, "top_k": TOP_K, "summary": groups, "by_file": by_file,
+    out.write_text(json.dumps({"name": args.name, "top_k": TOP_K, "reranker": use_reranker,
+                               "candidates": args.candidates if use_reranker else None, "summary": groups, "by_file": by_file,
                                "rows": rows}, ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"Saved -> {out}")
 
