@@ -14,6 +14,7 @@ def test_sources_are_numbered_with_file_and_page():
     assert "[1] (uae_hr_law_en.pdf, p.7" in prompt
     assert "[2] (eg_labor_law_ar.pdf, p.42" in prompt
     assert prompt.endswith("QUESTION: ما فترة الاختبار؟")
+    assert prompt.startswith("<sources>")
 
 
 def test_cited_numbers_in_order_without_duplicates():

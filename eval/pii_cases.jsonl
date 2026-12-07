@@ -1,0 +1,30 @@
+{"id": "p001", "text": "رقمي القومي 29501011234567 وعايز أعرف رصيد إجازاتي", "expected": ["EG_NATIONAL_ID"]}
+{"id": "p002", "text": "الرقم القومي ٣٠٢٠٣١٥٠١٢٣٤٥٦ لابني", "expected": ["EG_NATIONAL_ID"]}
+{"id": "p003", "text": "My national ID is 28812251401234, how many leave days do I have?", "expected": ["EG_NATIONAL_ID"]}
+{"id": "p004", "text": "تليفوني 01012345678 لو احتجتوا تتواصلوا", "expected": ["PHONE"]}
+{"id": "p005", "text": "اتصلوا على ٠١١٢٣٤٥٦٧٨٩", "expected": ["PHONE"]}
+{"id": "p006", "text": "Reach me at +201234567890 after 5pm", "expected": ["PHONE"]}
+{"id": "p007", "text": "رقمي 00201555123456", "expected": ["PHONE"]}
+{"id": "p008", "text": "My UAE mobile is 0501234567", "expected": ["PHONE"]}
+{"id": "p009", "text": "call +971551234567 for the HR office", "expected": ["PHONE"]}
+{"id": "p010", "text": "رقم الموبايل 00971561234567", "expected": ["PHONE"]}
+{"id": "p011", "text": "Email me at ahmed.ali@nileco.com about my contract", "expected": ["EMAIL"]}
+{"id": "p012", "text": "ابعتلي على mona_hr2026@gulf-co.ae", "expected": ["EMAIL"]}
+{"id": "p013", "text": "حولوا الراتب على EG380019000500000000263180002", "expected": ["IBAN"]}
+{"id": "p014", "text": "My salary account is AE070331234567890123456", "expected": ["IBAN"]}
+{"id": "p015", "text": "IBAN: EG38 0019 0005 0000 0000 2631 8000 2", "expected": ["IBAN"]}
+{"id": "p016", "text": "Emirates ID 784-1990-1234567-1 please update my file", "expected": ["UAE_EMIRATES_ID"]}
+{"id": "p017", "text": "هوية إماراتية 784199012345671", "expected": ["UAE_EMIRATES_ID"]}
+{"id": "p018", "text": "Charge the training fee to 4111 1111 1111 1111", "expected": ["PAYMENT_CARD"]}
+{"id": "p019", "text": "card number 5555555555554444 expires next year", "expected": ["PAYMENT_CARD"]}
+{"id": "p020", "text": "أنا 29501011234567 وتليفوني 01012345678 وإيميلي a.b@c.com", "expected": ["EG_NATIONAL_ID", "PHONE", "EMAIL"]}
+{"id": "p021", "text": "قانون رقم 14 لسنة 2025 بإصدار قانون العمل", "expected": []}
+{"id": "p022", "text": "القانون رقم 12 لسنة 2003 والمادة 123", "expected": []}
+{"id": "p023", "text": "The bonus is up to 20% and the car allowance is 4,500 EGP", "expected": []}
+{"id": "p024", "text": "Managers receive 150 company shares after 3 years", "expected": []}
+{"id": "p025", "text": "الحد الأقصى للعقوبة غرامة من 1000 إلى 20000 جنيه", "expected": []}
+{"id": "p026", "text": "Federal Decree Law No. 49 of 2022, effective 2023-01-02", "expected": []}
+{"id": "p027", "text": "Order number 12345678901234 was shipped", "expected": []}
+{"id": "p028", "text": "Reference 29513451234567 is invalid", "expected": []}
+{"id": "p029", "text": "Invoice 4111111111111112 rejected", "expected": []}
+{"id": "p030", "text": "مدة الإجازة 21 يوما و 30 يوما لمن تجاوز 50 عاما", "expected": []}

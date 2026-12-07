@@ -27,6 +27,9 @@ class Settings(BaseSettings):
 
     # Retrieval
     use_reranker: bool = True
+
+    # Security
+    injection_mode: str = "hybrid"   # rules | classifier | hybrid
     rerank_candidates: int = 30   # how many embedding results the reranker re-scores
 
     # LLM (Gemini). The key lives ONLY in .env — never in code, never on GitHub.

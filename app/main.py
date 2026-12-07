@@ -32,6 +32,10 @@ async def lifespan(app: FastAPI):
             from app.retrieval.reranker import rerank_scores
             rerank_scores("warmup", ["warmup"])
             print("Reranker loaded and ready.")
+        if settings.injection_mode in ("classifier", "hybrid"):
+            from app.security.injection import classifier_says_injection
+            classifier_says_injection("warmup")
+            print("Injection classifier loaded and ready.")
     yield
 
 

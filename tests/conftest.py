@@ -7,6 +7,16 @@ import pytest
 from fastapi.testclient import TestClient
 
 
+@pytest.fixture(autouse=True)
+def rules_only_injection(monkeypatch):
+    """Unit tests use the rule detector only: no 700 MB classifier download, fast and deterministic."""
+    monkeypatch.setenv("INJECTION_MODE", "rules")
+    from app.core import config
+    config.get_settings.cache_clear()
+    yield
+    config.get_settings.cache_clear()
+
+
 @pytest.fixture
 def app_env(tmp_path, monkeypatch):
     monkeypatch.setenv("DATABASE_URL_OVERRIDE", f"sqlite:///{tmp_path / 'test.db'}")

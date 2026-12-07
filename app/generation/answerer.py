@@ -15,6 +15,8 @@ from app.ingestion.arabic import normalize_arabic
 from app.retrieval.embedder import embed
 from app.retrieval.access import AccessScope
 from app.retrieval.pipeline import retrieve
+from app.security.injection import detect
+from app.security.pii import redact
 
 TOP_K = 5
 
@@ -34,6 +36,9 @@ class Answer:
     question: str
     text: str
     model: str = ""                                            # which LLM actually answered
+    pii_redacted: list[str] = field(default_factory=list)      # PII types masked before the LLM call
+    blocked: bool = False                                      # question refused as an injection attempt
+    security_flags: list[str] = field(default_factory=list)   # which detectors fired, and where
     citations: list[Citation] = field(default_factory=list)   # sources the answer cites
     retrieved: list[dict] = field(default_factory=list)       # everything we sent to the LLM
 
@@ -86,18 +91,57 @@ def generate(question: str, hits: list[dict]) -> tuple[str, str]:
     raise RuntimeError(f"All Gemini models failed. Last error: {last_error}")
 
 
+REFUSAL = {
+    "ar": "لا يمكنني تنفيذ هذا الطلب لأنه يحاول تغيير تعليمات النظام. اطرح سؤالك عن محتوى المستندات.",
+    "en": "I can't process this request because it tries to change the system's instructions. "
+          "Please ask a question about the documents.",
+}
+
+
+def _lang(text: str) -> str:
+    return "ar" if any("\u0600" <= c <= "\u06FF" for c in text) else "en"
+
+
 def answer_question(question: str, scope: AccessScope | None = None) -> Answer:
-    clean_q = normalize_arabic(question)
+    # 1. mask personal data in the question BEFORE it is embedded, logged or sent anywhere
+    masked_q = redact(question)
+    clean_q = masked_q.text                       # redact() already normalizes the text
+
+    # 2. direct prompt injection in the question -> refuse without retrieving or calling the LLM
+    attack = detect(clean_q)
+    if attack.flagged:
+        return Answer(question=question, text=REFUSAL[_lang(clean_q)], model="none", blocked=True,
+                      security_flags=[f"question:{r}" for r in attack.reasons],
+                      pii_redacted=masked_q.entity_types)
+
     hits = [h.payload for h in retrieve(clean_q, embed([clean_q])[0], top_k=TOP_K, scope=scope)]
+
+    # 3. indirect injection planted inside documents -> drop those chunks before the LLM sees them
+    flags = []
+    safe_hits = []
+    for h in hits:
+        found = detect(h["text"])
+        if found.flagged:
+            flags += [f"chunk:{h['source_file']} p.{h['page_start']}:{r}" for r in found.reasons]
+        else:
+            safe_hits.append(h)
+    hits = safe_hits
     if not hits:   # nothing this user is allowed to see matches: don't even call the LLM
-        lang_ar = any("\u0600" <= c <= "\u06FF" for c in clean_q)
-        text = ("لا تتوفر هذه المعلومة في المستندات المتاحة." if lang_ar
+        text = ("لا تتوفر هذه المعلومة في المستندات المتاحة." if _lang(clean_q) == "ar"
                 else "This information is not available in the provided documents.")
-        return Answer(question=question, text=text, model="none")
-    text, model = generate(clean_q, hits)
+        return Answer(question=question, text=text, model="none", pii_redacted=masked_q.entity_types,
+                      security_flags=flags)
+    # 4. mask personal data inside the retrieved chunks too (e.g. an HR file with IDs and IBANs);
+    #    the user may see the original citation, but the external LLM only sees the masked copy
+    masked_chunks = [redact(h["text"]) for h in hits]
+    llm_hits = [{**h, "text": m.text} for h, m in zip(hits, masked_chunks, strict=True)]
+    pii_types = sorted(set(masked_q.entity_types).union(*(m.entity_types for m in masked_chunks)))
+
+    text, model = generate(clean_q, llm_hits)
     citations = [
         Citation(n, hits[n - 1]["source_file"], hits[n - 1]["page_start"], hits[n - 1]["page_end"],
                  hits[n - 1]["headings"], hits[n - 1]["text"])
         for n in cited_numbers(text, len(hits))
     ]
-    return Answer(question=question, text=text, model=model, citations=citations, retrieved=hits)
+    return Answer(question=question, text=text, model=model, citations=citations, retrieved=hits,
+                  pii_redacted=pii_types, security_flags=flags)

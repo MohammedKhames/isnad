@@ -39,6 +39,10 @@ class AskResponse(BaseModel):
     citations: list[CitationOut]
     model: str
     latency_ms: int
+    pii_redacted: list[str] = Field(default_factory=list,
+                                    description="types of personal data masked before calling the LLM")
+    blocked: bool = Field(False, description="true if the question was refused as a prompt-injection attempt")
+    security_flags: list[str] = Field(default_factory=list, description="which injection detectors fired")
 
 
 @router.post("/ask", response_model=AskResponse)
@@ -62,4 +66,7 @@ def ask(request: AskRequest, user: User = Depends(current_user)) -> AskResponse:
         ],
         model=result.model,
         latency_ms=round((time.perf_counter() - start) * 1000),
+        pii_redacted=result.pii_redacted,
+        blocked=result.blocked,
+        security_flags=result.security_flags,
     )
