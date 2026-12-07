@@ -42,6 +42,8 @@ def to_item(row: dict, qid: str) -> dict:
         # where the answer lives (empty for not_in_docs questions)
         "source_file": row.get("source_file", "").strip() or None,
         "pages": list(range(int(row["page_start"]), int(row["page_end"]) + 1)) if answerable else [],
+        # the exact chunk the question was written from (empty for manual questions)
+        "chunk_id": row.get("chunk_id", "").strip() or None,
     }
 
 

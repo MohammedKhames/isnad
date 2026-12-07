@@ -20,7 +20,8 @@ from openpyxl.worksheet.datavalidation import DataValidation
 
 # column order for reviewing: decision first, then what you need to judge it
 COLUMNS = [
-    ("keep", 8), ("question", 50), ("expected_answer", 45), ("chunk_text", 80),
+    ("keep", 8), ("evidence_check", 14), ("question", 50), ("expected_answer", 45),
+    ("evidence", 40), ("chunk_text", 80),
     ("source_file", 22), ("page_start", 8), ("page_end", 8), ("question_lang", 8),
     ("cross_lingual", 8), ("question_type", 12), ("chunk_lang", 8), ("chunk_id", 18),
 ]

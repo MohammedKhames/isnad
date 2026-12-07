@@ -28,6 +28,7 @@ from pydantic import BaseModel
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from app.core.config import get_settings  # noqa: E402
 from app.generation.answerer import _gemini  # noqa: E402
+from app.ingestion.arabic import normalize_arabic  # noqa: E402
 from app.ingestion.chunker import Chunk  # noqa: E402
 
 CHUNKS_DIR = Path("data/processed/chunks")
@@ -48,6 +49,8 @@ Rules:
   because the knowledge base holds several laws.
 - Prefer concrete facts: durations, numbers, conditions, who is entitled to what.
 - expected_answer: the short correct answer in {language} (one sentence max).
+- evidence: copy, WORD FOR WORD from the passage, the shortest sentence or phrase that proves the answer.
+  Never translate or paraphrase it. If you cannot find such a phrase, set usable=false.
 - If the passage has nothing worth asking (only a title, a list of names, boilerplate), set usable=false.
 
 SOURCE: {source}, page {page}
@@ -59,7 +62,14 @@ class Draft(BaseModel):
     usable: bool
     question: str
     expected_answer: str
+    evidence: str        # verbatim quote from the passage that proves the answer
     question_type: str   # one of: fact, number, condition, list
+
+
+def evidence_found(evidence: str, chunk_text: str) -> bool:
+    """Is the quoted evidence really in the chunk? (catches answers the LLM invented)"""
+    squash = lambda t: " ".join(normalize_arabic(t).split())  # noqa: E731 — same cleaning, ignore spacing
+    return bool(evidence.strip()) and squash(evidence) in squash(chunk_text)
 
 
 def already_used_chunk_ids() -> set[str]:
@@ -138,8 +148,10 @@ def main() -> None:
         print(f"[{i:>3}/{len(sample)}] {status:<4} {chunk.source_file} p.{chunk.page_start}  "
               f"{(draft.question[:70] if draft else '')}")
         if status == "ok":
+            grounded = evidence_found(draft.evidence, chunk.text)
             rows.append({
                 "keep": "",                          # YOU fill this: y / n
+                "evidence_check": "ok" if grounded else "NOT FOUND - check carefully",
                 "question": draft.question,
                 "expected_answer": draft.expected_answer,
                 "question_lang": q_lang,
@@ -150,6 +162,7 @@ def main() -> None:
                 "page_start": chunk.page_start,
                 "page_end": chunk.page_end,
                 "chunk_id": chunk.chunk_id,
+                "evidence": draft.evidence,
                 "chunk_text": chunk.text[:600],      # so you can check the answer while reviewing
             })
         time.sleep(SECONDS_BETWEEN_CALLS)

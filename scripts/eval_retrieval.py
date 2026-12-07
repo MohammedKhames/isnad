@@ -1,7 +1,11 @@
 """Step 10 — Measure retrieval quality on the gold set (no LLM, so it is fast and free).
 
-For every answerable question we search the top 10 chunks and check whether a
-chunk from the RIGHT FILE covering one of the RIGHT PAGES is among them.
+For every answerable question we search the top 10 chunks and check two things:
+  * page match  (lenient): a chunk from the right file covering one of the right pages
+  * chunk match (strict) : the exact chunk the question was written from
+A page can hold several chunks, so page match can count a wrong chunk as correct
+(found on question g032). Questions written by hand have no chunk_id and are
+scored by page only.
 
 Metrics
   Hit@k  : share of questions whose answer appears in the top k results
@@ -39,18 +43,21 @@ def is_correct(payload: dict, item: dict) -> bool:
     return payload["source_file"] == item["source_file"] and bool(pages & set(item["pages"]))
 
 
-def first_correct_rank(hits: list, item: dict) -> int | None:
+def first_correct_rank(hits: list, item: dict, strict: bool = False) -> int | None:
     for rank, hit in enumerate(hits, start=1):
-        if is_correct(hit.payload, item):
+        if strict and item.get("chunk_id"):
+            if hit.payload["chunk_id"] == item["chunk_id"]:
+                return rank
+        elif is_correct(hit.payload, item):
             return rank
     return None
 
 
-def summarize(rows: list[dict]) -> dict:
+def summarize(rows: list[dict], key: str = "rank") -> dict:
     n = len(rows)
     if n == 0:
         return {"n": 0}
-    ranks = [r["rank"] for r in rows]
+    ranks = [r[key] for r in rows]
     return {
         "n": n,
         "hit@1": sum(r is not None and r <= 1 for r in ranks) / n,
@@ -62,10 +69,10 @@ def summarize(rows: list[dict]) -> dict:
 
 def print_table(title: str, groups: dict[str, dict]) -> None:
     print(f"\n{title}")
-    print(f"  {'group':<26} {'n':>4} {'Hit@1':>7} {'Hit@5':>7} {'Hit@10':>7} {'MRR':>6}")
+    print(f"  {"group":<30} {'n':>4} {'Hit@1':>7} {'Hit@5':>7} {'Hit@10':>7} {'MRR':>6}")
     for name, m in groups.items():
         if m["n"]:
-            print(f"  {name:<26} {m['n']:>4} {m['hit@1']:>7.1%} {m['hit@5']:>7.1%} "
+            print(f"  {name:<30} {m['n']:>4} {m['hit@1']:>7.1%} {m['hit@5']:>7.1%} "
                   f"{m['hit@10']:>7.1%} {m['mrr']:>6.3f}")
 
 
@@ -92,6 +99,7 @@ def main() -> None:
             "cross_lingual": item["cross_lingual"],
             "source_file": item["source_file"],
             "rank": first_correct_rank(hits, item) if item["answerable"] else None,
+            "rank_strict": first_correct_rank(hits, item, strict=True) if item["answerable"] else None,
             "top1_score": hits[0].score if hits else 0.0,
             "top1_source": f"{hits[0].payload['source_file']} p.{hits[0].payload['page_start']}" if hits else "",
         })
@@ -106,11 +114,15 @@ def main() -> None:
     }
     by_file = {f: summarize([r for r in answerable if r["source_file"] == f])
                for f in sorted({r["source_file"] for r in answerable})}
+    strict = {"ALL answerable (chunk match)": summarize(answerable, key="rank_strict"),
+              "cross-lingual (chunk match)": summarize([r for r in answerable if r["cross_lingual"]],
+                                                       key="rank_strict")}
 
     setup = f"dense + reranker (top {args.candidates})" if use_reranker else "dense only"
     print(f"\n=== Retrieval evaluation: {args.name}  [{setup}]  ({len(rows)} questions) ===")
-    print_table("Overall and by language", groups)
-    print_table("By source file", by_file)
+    print_table("Overall and by language (page match)", groups)
+    print_table("Strict: exact chunk match", strict)
+    print_table("By source file (page match)", by_file)
 
     unanswerable = [r["top1_score"] for r in rows if not r["answerable"]]
     if unanswerable:
@@ -125,7 +137,7 @@ def main() -> None:
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
     out = RESULTS_DIR / f"retrieval_{args.name}_{datetime.now():%Y%m%d_%H%M}.json"
     out.write_text(json.dumps({"name": args.name, "top_k": TOP_K, "reranker": use_reranker,
-                               "candidates": args.candidates if use_reranker else None, "summary": groups, "by_file": by_file,
+                               "candidates": args.candidates if use_reranker else None, "summary": groups, "strict": strict, "by_file": by_file,
                                "rows": rows}, ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"Saved -> {out}")
 
