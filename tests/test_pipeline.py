@@ -8,7 +8,7 @@ class Point:
         self.score = score
 
 
-def fake_search(client, vector, top_k):
+def fake_search(client, vector, top_k, scope=None):
     # embedding order: the Egyptian article first (the real bug we saw)
     return [Point("egypt article 90", 0.615), Point("uae article 9", 0.604), Point("wages", 0.55)][:top_k]
 

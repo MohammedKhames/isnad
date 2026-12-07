@@ -44,6 +44,10 @@ class Chunk(BaseModel):
     text_for_embedding: str    # headings + text: gives the embedding more context
     token_count: int
     extraction: str = "text_layer"   # "text_layer" or "ocr" — how the text was obtained
+    # access control (filled in when the document is ingested for a tenant)
+    tenant: str | None = None
+    access_level: int = 1
+    document_id: int | None = None
 
 
 def detect_language(text: str) -> str:

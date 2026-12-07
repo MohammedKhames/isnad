@@ -8,10 +8,13 @@ from __future__ import annotations
 
 import time
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
+from app.api.auth import current_user
 from app.generation.answerer import answer_question
+from app.models import User
+from app.retrieval.access import AccessScope
 
 router = APIRouter(tags=["ask"])
 
@@ -39,12 +42,13 @@ class AskResponse(BaseModel):
 
 
 @router.post("/ask", response_model=AskResponse)
-def ask(request: AskRequest) -> AskResponse:
+def ask(request: AskRequest, user: User = Depends(current_user)) -> AskResponse:
     # A plain `def` (not async): FastAPI runs it in a worker thread, so the heavy
     # embedding + LLM call does not block other requests.
     start = time.perf_counter()
     try:
-        result = answer_question(request.question)
+        # the scope comes from the verified token, never from the request body
+        result = answer_question(request.question, scope=AccessScope.for_user(user))
     except RuntimeError as exc:          # e.g. all Gemini models are down
         raise HTTPException(status_code=503, detail=str(exc)) from exc
 

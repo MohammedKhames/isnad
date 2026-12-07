@@ -21,11 +21,33 @@ class DocumentStatus:
     SUPERSEDED = "superseded"  # a newer version with the same filename replaced it
 
 
+ROLE_CLEARANCE = {"employee": 1, "manager": 2, "admin": 3}
+ACCESS_LEVELS = {1: "all employees", 2: "managers and admins", 3: "admins only"}
+
+
+class User(Base):
+    __tablename__ = "users"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    username: Mapped[str] = mapped_column(String(100), unique=True, index=True)
+    password_hash: Mapped[str] = mapped_column(String(255))   # never the password itself
+    tenant: Mapped[str] = mapped_column(String(50), index=True)   # which company / organisation
+    role: Mapped[str] = mapped_column(String(20))                 # employee | manager | admin
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+    @property
+    def clearance(self) -> int:
+        return ROLE_CLEARANCE[self.role]
+
+
 class Document(Base):
     __tablename__ = "documents"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     filename: Mapped[str] = mapped_column(String(255), index=True)
+    tenant: Mapped[str] = mapped_column(String(50), index=True)
+    access_level: Mapped[int] = mapped_column(Integer, default=1)   # 1 all, 2 managers, 3 admins
+    uploaded_by: Mapped[str] = mapped_column(String(100))
     sha256: Mapped[str] = mapped_column(String(64), index=True)   # fingerprint of the file content
     size_bytes: Mapped[int] = mapped_column(Integer)
     stored_path: Mapped[str] = mapped_column(String(500))

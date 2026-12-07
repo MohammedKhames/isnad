@@ -42,19 +42,23 @@ def check_upload(filename: str, content: bytes) -> None:
         raise UploadRejected("The file is not a valid PDF (wrong file signature).")
 
 
-def register_upload(filename: str, content: bytes) -> tuple[Document, bool]:
+def register_upload(filename: str, content: bytes, tenant: str, access_level: int,
+                    uploaded_by: str) -> tuple[Document, bool]:
     """Store the file and create its database row.
 
     Returns (document, is_new). If the exact same content was already uploaded
-    and is not failed, we return that document instead of processing it again.
+    BY THIS TENANT and is not failed, we return that document instead of
+    processing it again. (Another tenant uploading the same file gets its own copy.)
     """
     check_upload(filename, content)
+    if access_level not in (1, 2, 3):
+        raise UploadRejected("access_level must be 1 (all employees), 2 (managers) or 3 (admins).")
     digest = hashlib.sha256(content).hexdigest()
     name = safe_filename(filename)
 
     with get_session() as session:
         duplicate = session.scalars(
-            select(Document).where(Document.sha256 == digest,
+            select(Document).where(Document.sha256 == digest, Document.tenant == tenant,
                                    Document.status != DocumentStatus.FAILED)
         ).first()
         if duplicate:
@@ -62,10 +66,12 @@ def register_upload(filename: str, content: bytes) -> tuple[Document, bool]:
 
         folder = Path(get_settings().upload_dir)
         folder.mkdir(parents=True, exist_ok=True)
-        path = folder / f"{digest[:12]}_{name}"
+        path = folder / tenant / f"{digest[:12]}_{name}"
+        path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(content)
 
-        document = Document(filename=name, sha256=digest, size_bytes=len(content), stored_path=str(path))
+        document = Document(filename=name, sha256=digest, size_bytes=len(content), stored_path=str(path),
+                            tenant=tenant, access_level=access_level, uploaded_by=uploaded_by)
         session.add(document)
         session.commit()
         return document, True
@@ -88,17 +94,19 @@ def process_document(document_id: int) -> None:
         try:
             chunks = chunk_pdf(Path(doc.stored_path), source_name=doc.filename)
             if not chunks:
-                raise ValueError("No text could be extracted (scanned PDF? OCR comes in a later step).")
+                raise ValueError("No text could be extracted from this PDF.")
+            for chunk in chunks:   # every chunk carries the access rules of its document
+                chunk.tenant, chunk.access_level, chunk.document_id = doc.tenant, doc.access_level, doc.id
             vectors = embed([c.text_for_embedding for c in chunks])
 
             client = get_client()
             ensure_collection(client)
-            delete_by_source(client, doc.filename)   # remove chunks of any older version
+            delete_by_source(client, doc.filename, tenant=doc.tenant)   # remove this tenant's older version
             upsert_chunks(client, chunks, vectors)
 
             # older rows with the same filename are now replaced
             for old in session.scalars(select(Document).where(
-                    Document.filename == doc.filename, Document.id != doc.id,
+                    Document.filename == doc.filename, Document.tenant == doc.tenant, Document.id != doc.id,
                     Document.status == DocumentStatus.INDEXED)):
                 old.status = DocumentStatus.SUPERSEDED
 

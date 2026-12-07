@@ -8,6 +8,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from app.api.ask import router as ask_router
+from app.api.auth import router as auth_router
 from app.api.documents import router as documents_router
 from app.api.health import router as health_router
 from app.core.config import get_settings
@@ -37,11 +38,12 @@ async def lifespan(app: FastAPI):
 app = FastAPI(
     title=settings.app_name,
     description="Trusted, source-grounded bilingual (Arabic-English) knowledge assistant",
-    version="0.4.0",
+    version="0.5.0",
     lifespan=lifespan,
 )
 
 app.include_router(health_router)
+app.include_router(auth_router)
 app.include_router(ask_router)
 app.include_router(documents_router)
 

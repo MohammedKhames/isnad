@@ -5,6 +5,7 @@ validates their types, and gives us one typed `settings` object to import anywhe
 """
 from functools import lru_cache
 
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -40,12 +41,24 @@ class Settings(BaseSettings):
         models = [self.gemini_model] + [m.strip() for m in self.gemini_fallback_models.split(",")]
         return list(dict.fromkeys(m for m in models if m))
 
+    # Auth (JWT). CHANGE jwt_secret in .env for anything beyond local development!
+    jwt_secret: str = "dev-only-secret-change-me-in-env-0123456789"
+    jwt_algorithm: str = "HS256"
+    jwt_expire_minutes: int = 60 * 8   # one working day
+
     # Uploads
     upload_dir: str = "data/raw/uploads"
     max_upload_mb: int = 50
 
     # Leave empty to use Postgres; tests set e.g. "sqlite:///test.db"
     database_url_override: str = ""
+
+    @field_validator("jwt_secret")
+    @classmethod
+    def _secret_long_enough(cls, value: str) -> str:
+        if len(value) < 32:   # an empty or short secret would let anyone forge tokens
+            raise ValueError("JWT_SECRET must be at least 32 characters.")
+        return value
 
     @property
     def database_url(self) -> str:

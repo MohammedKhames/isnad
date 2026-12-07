@@ -19,6 +19,8 @@ dependencies = [
     "celery>=5.7.0",
     "python-multipart>=0.0.34",
     "easyocr>=1.7.2",
+    "pyjwt>=2.15.1",
+    "pwdlib[argon2]>=0.4.2",
 ]
 
 [dependency-groups]

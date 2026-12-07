@@ -13,6 +13,7 @@ from app.core.config import get_settings
 from app.generation.prompt import SYSTEM_PROMPT, build_user_prompt, cited_numbers
 from app.ingestion.arabic import normalize_arabic
 from app.retrieval.embedder import embed
+from app.retrieval.access import AccessScope
 from app.retrieval.pipeline import retrieve
 
 TOP_K = 5
@@ -85,9 +86,14 @@ def generate(question: str, hits: list[dict]) -> tuple[str, str]:
     raise RuntimeError(f"All Gemini models failed. Last error: {last_error}")
 
 
-def answer_question(question: str) -> Answer:
+def answer_question(question: str, scope: AccessScope | None = None) -> Answer:
     clean_q = normalize_arabic(question)
-    hits = [h.payload for h in retrieve(clean_q, embed([clean_q])[0], top_k=TOP_K)]
+    hits = [h.payload for h in retrieve(clean_q, embed([clean_q])[0], top_k=TOP_K, scope=scope)]
+    if not hits:   # nothing this user is allowed to see matches: don't even call the LLM
+        lang_ar = any("\u0600" <= c <= "\u06FF" for c in clean_q)
+        text = ("لا تتوفر هذه المعلومة في المستندات المتاحة." if lang_ar
+                else "This information is not available in the provided documents.")
+        return Answer(question=question, text=text, model="none")
     text, model = generate(clean_q, hits)
     citations = [
         Citation(n, hits[n - 1]["source_file"], hits[n - 1]["page_start"], hits[n - 1]["page_end"],
