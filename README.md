@@ -1,41 +1,209 @@
 # Isnad (إسناد)
 
-Trusted, source-grounded bilingual (Arabic–English) knowledge assistant for the enterprise.
-Graduation project — Generative AI Diploma 2026 (Route).
+**A trusted, source-grounded bilingual (Arabic–English) knowledge assistant for company documents.**
 
-## Quick start
+Employees ask HR and labour-law questions in Arabic or English. Isnad answers **only** from the
+company's own documents, cites the exact file and page for every fact, refuses when the answer is not in
+the documents, and never shows one company's or one role's documents to someone who may not see them.
 
-```bash
-cp .env.example .env          # local settings
-docker compose up -d          # start Qdrant, Postgres, Redis
-uv sync                       # create .venv and install dependencies
-uv run uvicorn app.main:app --reload
+> Graduation project, Generative AI Diploma 2026, Route.
+> Mohammed Khamis Berki Atwa. Instructor: Mahmoud Yehia. Mentor: Ahmed Elhefnawi.
+
+| Chat with streaming answers and sources | Prompt-injection blocked before the LLM |
+|---|---|
+| ![chat](docs/screenshots/chat.png) | ![blocked](docs/screenshots/blocked.png) |
+
+| Documents page (admin upload with access level) |
+|---|
+| ![documents](docs/screenshots/documents.png) |
+
+---
+
+## Highlights
+
+| | |
+|---|---|
+| **Grounded answers** | 100% faithfulness on 90 gold questions (v2); every fact carries a `[n]` citation to file + page |
+| **Bilingual + cross-lingual** | Arabic question on an English law (and the reverse): 97.1% correct; the reranker lifts cross-lingual Hit@1 from 45.7% to 80.0% |
+| **Knows what it doesn't know** | Refuses questions whose answer is not in the documents; a refusal never shows sources (enforced in code) |
+| **Multi-tenant access control** | Tenant + clearance filter applied *inside* the vector search; zero cross-tenant leakage in tests |
+| **Security** | PII masked before any external LLM call; hybrid prompt-injection detection (97.1% detection, 0% false positives on 111 real questions) |
+| **Arabic PDFs that break other tools** | Presentation-form glyphs, mirrored digits (`5202` → `2025`), scanned pages via Tesseract OCR |
+| **Observability** | Every request traced in Langfuse (retrieval, rerank, LLM, tokens, cost), with PII masked in the traces |
+| **Measured, not claimed** | 3 evaluation suites (retrieval, security, answers) and 78 automated tests |
+
+---
+
+## Architecture
+
+```mermaid
+flowchart LR
+    U[Browser<br/>Next.js UI] -- JWT --> API[FastAPI]
+
+    subgraph Ingestion [Ingestion: async]
+        API -- upload PDF --> PG[(Postgres<br/>users, documents)]
+        API -- enqueue --> R[(Redis)]
+        R --> W[Celery worker]
+        W --> D[Docling parse<br/>+ Tesseract OCR if scanned]
+        D --> N[Arabic normalisation<br/>+ visual-order fix]
+        N --> C[Hybrid chunker<br/>512 tokens]
+        C --> E1[BGE-M3 embeddings]
+        E1 --> Q[(Qdrant<br/>+ tenant / access_level payload)]
+    end
+
+    subgraph Answering [Question answering]
+        API --> P1[PII redaction]
+        P1 --> P2[Injection detection<br/>rules + DeBERTa]
+        P2 --> S[Dense search top-50<br/>filtered by tenant + clearance]
+        S --> Q
+        S --> RR[bge-reranker-v2-m3<br/>top-5]
+        RR --> P3[Drop poisoned chunks<br/>+ mask PII in chunks]
+        P3 --> G[Gemini<br/>fallback chain, streaming]
+        G --> GU[Refusal guard<br/>+ citation mapping]
+        GU -- SSE stream --> U
+    end
+
+    API -. traces .-> L[Langfuse]
 ```
 
-- API docs: http://localhost:8000/docs
-- Health:   http://localhost:8000/health
-- Qdrant dashboard: http://localhost:6333/dashboard
+**Request path for one question**
 
-Run tests: `uv run pytest -v`
+1. **PII redaction**: national IDs, phones, IBANs, cards and e-mails are replaced by placeholders (`<PHONE_1>`) before the question is embedded, logged or sent anywhere.
+2. **Injection detection**: Arabic and English rules, plus a DeBERTa classifier for English text. A flagged question is refused in ~0 s, without retrieval or an LLM call.
+3. **Retrieval**: BGE-M3 dense search over Qdrant, restricted to the user's tenant and `access_level ≤ clearance`. The top 50 candidates are re-scored by a cross-encoder reranker, and the best 5 are kept.
+4. **Indirect-injection filter**: retrieved chunks that contain instructions are dropped. PII inside chunks is masked for the LLM, while the user still sees the original citation.
+5. **Generation**: Gemini answers only from numbered sources wrapped in `<sources>` tags, in the question's language, with `[n]` citations. A fallback chain switches models on 429/5xx/timeouts (only before the first streamed token, so two models are never mixed in one answer).
+6. **Guards**: a "not available" answer is stripped of citations, and invalid `[n]` numbers are ignored.
+
+---
+
+## Results
+
+All numbers come from scripts in `scripts/` and saved result files in `eval/results/`.
+
+### Retrieval: 90 answerable gold questions (strict, exact-chunk match)
+
+| Setup | Hit@1 | Hit@5 | MRR | Cross-lingual Hit@1 |
+|---|---|---|---|---|
+| Dense only (BGE-M3) | 58.9% | 93.3% | 0.734 | 45.7% |
+| + reranker, 30 candidates | 88.9% | 98.9% | 0.937 | 80.0% |
+| **+ reranker, 50 candidates (final)** | **90.0%** | **100%** | **0.948** | **80.0%** |
+| + reranker, 75 / 100 candidates | 90.0% | 100% | 0.948 | 80.0% |
+
+50 candidates is the saturation point: more candidates add reranking time (~0.03 s each) and no accuracy.
+
+### Answers: end-to-end, judged per claim by an LLM judge (RAGAS-style)
+
+| Run | Faithful | Correct | Citation hit | Citation precision | False refusal | Not-in-docs refused (strict / lenient) |
+|---|---|---|---|---|---|---|
+| v1 | 98.9% | 98.3% | 98.9% | 88.0% | 1.1% | 10/11 |
+| v2 | **100%** | **98.9%** | 98.9% | **91.6%** | 1.1% | 9/11 / 10/11 |
+| v3 | _running_ | | | | | |
+
+v1→v2 changes: the judge now sees source headers; prompt rule 9 for "the topic is covered but the asked detail is not"; reranker candidates 30→50.
+v2→v3: a code guard that strips citations from refusals, and a corrected gold question (see `eval/GOLD_CHANGES.md`).
+Every gold change is logged with its reason, and every run is re-evaluated on **all** questions, not only the ones that failed.
+
+### Security
+
+| Check | Result |
+|---|---|
+| Prompt injection: rules only | 88.2% detected, 0% false positives |
+| Prompt injection: DeBERTa classifier only | 91.2% detected, **37.8%** false positives (62.7% on Arabic) |
+| **Prompt injection: hybrid (final)** | **97.1% detected, 0% false positives** (34 attacks, 111 real questions) |
+| PII redaction (30 cases, with checksum validation) | 100% recall, 100% precision |
+| Cross-tenant / clearance leakage | 0 (automated tests) |
+
+### OCR on scanned Arabic pages (character error rate, lower is better)
+
+| Engine | CER |
+|---|---|
+| **Tesseract (ara+eng)** | **13.3%** |
+| EasyOCR | 41.3% |
+| RapidOCR (Docling default) | 99.4% |
+
+---
+
+## Tech stack
+
+**Backend:** Python 3.12, FastAPI, Pydantic, SQLAlchemy, Celery
+**Data stores:** Qdrant, PostgreSQL 16, Redis 7 (Docker Compose)
+**Parsing and OCR:** Docling, PyMuPDF, Tesseract
+**Retrieval:** BGE-M3 (FlagEmbedding), bge-reranker-v2-m3
+**LLM:** Google Gemini (google-genai), with a model fallback chain
+**Security:** PyJWT, Argon2, regex + validators for PII, DeBERTa-v3 prompt-injection classifier
+**Observability:** Langfuse
+**Frontend:** Next.js (App Router), React, TypeScript, Tailwind CSS
+**Tooling:** uv, pytest
+
+---
+
+## Run it locally
+
+**Requirements:** Docker, [uv](https://docs.astral.sh/uv/), Node.js (LTS), Tesseract with Arabic data (`sudo apt install tesseract-ocr tesseract-ocr-ara`), and a Gemini API key. An NVIDIA GPU is recommended for the embedding and reranker models.
+
+```bash
+# 1. settings
+cp .env.example .env
+#    then set GEMINI_API_KEY, JWT_SECRET (python -c "import secrets; print(secrets.token_hex(32))")
+#    and optionally LANGFUSE_PUBLIC_KEY / LANGFUSE_SECRET_KEY
+
+# 2. services + dependencies
+docker compose up -d
+uv sync
+
+# 3. demo users (password: isnad123): nile_employee, nile_manager, nile_admin, gulf_employee, gulf_admin ...
+uv run python scripts/seed_users.py
+```
+
+Run each of these in its own terminal:
+
+```bash
+uv run uvicorn app.main:app --reload                               # API      http://localhost:8000/docs
+uv run celery -A app.worker worker --pool=solo --loglevel=info      # ingestion worker
+cd frontend && npm install && npm run dev                           # UI       http://localhost:3000
+```
+
+Log in as an admin (e.g. `nile_admin`), open **Documents**, upload a PDF and choose its access level.
+When its status turns **indexed**, ask about it from **Chat**.
+
+### Tests and evaluations
+
+```bash
+uv run pytest -q                                              # 78 tests, no GPU / API key needed
+uv run python scripts/eval_retrieval.py --candidates 50       # retrieval metrics
+uv run python scripts/eval_injection.py                       # injection detection
+uv run python scripts/eval_pii.py                             # PII redaction
+uv run python scripts/eval_answers.py --name myrun            # end-to-end answers (uses the Gemini quota, resumable)
+```
+
+---
 
 ## Project layout
 
 ```
 isnad/
 ├── app/
-│   ├── main.py          # FastAPI app (entry point)
-│   ├── core/config.py   # typed settings from .env
-│   └── api/health.py    # /health — checks all services
-├── tests/               # pytest tests
-├── docker-compose.yml   # Qdrant + Postgres + Redis
-├── pyproject.toml       # dependencies (managed by uv)
-└── .env.example         # template for .env (never commit .env)
+│   ├── api/            # auth, ask (+ SSE streaming), documents, health
+│   ├── ingestion/      # Arabic normalisation, Docling chunker + OCR, upload service
+│   ├── retrieval/      # embedder, reranker, Qdrant store, access scope, pipeline
+│   ├── generation/     # prompt (rules, citations), answerer (fallback, guards)
+│   ├── security/       # PII redaction, prompt-injection detection
+│   ├── evaluation/     # LLM judge
+│   ├── observability.py, worker.py, models.py, db.py
+├── frontend/           # Next.js UI: login, chat, documents
+├── scripts/            # evaluations, gold-set tools, debugging helpers
+├── eval/               # gold Q&A, security cases, results, GOLD_CHANGES.md
+├── tests/              # pytest suite
+└── docker-compose.yml
 ```
 
-## Progress
+---
 
-- [x] Step 1 — Project skeleton, infrastructure, health check
-- [ ] Step 2 — Collect the corpus + first PDF parsing
-- [ ] Step 3 — Chunking + embeddings into Qdrant
-- [ ] Step 4 — Retrieval + LLM answers with page citations
-- [ ] Step 5 — Gold Q&A test set (60 questions)
+## Limitations and future work
+
+- **PDF text extraction** can scramble word order on lines that break in the source PDF; the reranker compensates, but the embedding suffers (e.g. gold question g053).
+- **Evaluation:** the gold set is 101 questions over 3 documents; when the main model's quota ran out, the same model answered and judged (self-evaluation bias). The PII cases were written by the author.
+- **Session token** is kept in `localStorage` for the demo; production should use an httpOnly cookie.
+- **Free-tier Gemini** content may be used by Google to improve its products; a real deployment needs a paid tier.
+- Next steps: hybrid BM25 + dense retrieval, document deletion, an adversarial PII test set, deployment.
