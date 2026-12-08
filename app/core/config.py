@@ -35,7 +35,7 @@ class Settings(BaseSettings):
 
     # Security
     injection_mode: str = "hybrid"   # rules | classifier | hybrid
-    rerank_candidates: int = 30   # how many embedding results the reranker re-scores
+    rerank_candidates: int = 50   # how many embedding results the reranker re-scores
 
     # LLM (Gemini). The key lives ONLY in .env — never in code, never on GitHub.
     gemini_api_key: str = ""

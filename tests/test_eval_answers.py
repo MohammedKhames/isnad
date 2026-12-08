@@ -43,3 +43,19 @@ def test_not_in_docs_refusal_is_correct(monkeypatch):
     item = {**ITEM, "answerable": False, "source_file": None, "pages": []}
     monkeypatch.setattr(ev, "answer_with_retry", lambda q: fake_answer("This information is not available in the provided documents.", []))
     assert ev.evaluate_one(item, ["judge-m"])["refusal_correct"]
+
+
+def test_not_in_docs_rule9_answer_counts_as_correct(monkeypatch):
+    # related facts with a citation, but it admits the asked detail is missing -> correct behaviour
+    item = {**ITEM, "answerable": False, "source_file": None, "pages": []}
+    text = "Remote work is allowed by agreement [1]. The provided documents do not specify a number of days."
+    monkeypatch.setattr(ev, "answer_with_retry", lambda q: fake_answer(text, [("uae.pdf", 7)]))
+    row = ev.evaluate_one(item, ["judge-m"])
+    assert row["admits_unspecified"] and row["refusal_correct"]
+
+
+def test_not_in_docs_confident_yes_is_wrong(monkeypatch):
+    # the m013 failure: a confident "Yes" to a detail the documents never mention
+    item = {**ITEM, "answerable": False, "source_file": None, "pages": []}
+    monkeypatch.setattr(ev, "answer_with_retry", lambda q: fake_answer("Yes, employees can work from home [1].", [("uae.pdf", 7)]))
+    assert not ev.evaluate_one(item, ["judge-m"])["refusal_correct"]

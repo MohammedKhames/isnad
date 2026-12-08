@@ -28,3 +28,27 @@ def test_invalid_citations_are_ignored():
 
 def test_no_citations():
     assert cited_numbers("لا تتوفر هذه المعلومة في المستندات المتاحة.", 5) == []
+
+
+def test_rule9_markers_are_in_the_system_prompt():
+    # the evaluator detects exactly the phrases the prompt asks for
+    from app.generation.prompt import SYSTEM_PROMPT, UNSPECIFIED_MARKERS
+    assert all(m in SYSTEM_PROMPT for m in UNSPECIFIED_MARKERS)
+
+
+def test_judge_sees_file_names(monkeypatch):
+    # g035: the judge must see the source header, or naming the law looks "unsupported"
+    import app.evaluation.judge as j
+    seen = {}
+
+    class FakeModels:
+        def generate_content(self, model, contents, config):
+            seen["prompt"] = contents
+            raise RuntimeError("stop here")
+
+    monkeypatch.setattr(j, "_gemini", lambda: type("C", (), {"models": FakeModels()})())
+    try:
+        j.judge("q", "a", HITS, "answer", ["m"])
+    except RuntimeError:
+        pass
+    assert "(eg_labor_law_ar.pdf, p.42" in seen["prompt"]

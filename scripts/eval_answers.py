@@ -22,6 +22,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from app.core.config import get_settings  # noqa: E402
 from app.evaluation.judge import CORRECTNESS_SCORE, faithfulness, judge  # noqa: E402
 from app.generation.answerer import answer_question  # noqa: E402
+from app.generation.prompt import UNSPECIFIED_MARKERS  # noqa: E402
 
 GOLD = Path("eval/gold_qa.jsonl")
 RESULTS = Path("eval/results")
@@ -30,6 +31,11 @@ REFUSAL_MARKERS = ("لا تتوفر هذه المعلومة", "not available in 
 
 def is_refusal(text: str) -> bool:
     return any(m in text for m in REFUSAL_MARKERS)
+
+
+def admits_unspecified(text: str) -> bool:
+    """Rule 9: related facts given, but the answer says the asked detail is not in the documents."""
+    return any(m.lower() in text.lower() for m in UNSPECIFIED_MARKERS)
 
 
 def citation_hits(answer, item: dict) -> tuple[int, int]:
@@ -57,10 +63,12 @@ def evaluate_one(item: dict, judge_models: list[str]) -> dict:
     row = {"id": item["id"], "question_lang": item["question_lang"], "cross_lingual": item["cross_lingual"],
            "answerable": item["answerable"], "source_file": item["source_file"], "answer": ans.text,
            "model": ans.model, "latency_s": round(time.perf_counter() - start, 2),
-           "refused": is_refusal(ans.text), "n_citations": len(ans.citations)}
+           "refused": is_refusal(ans.text), "admits_unspecified": admits_unspecified(ans.text),
+           "n_citations": len(ans.citations)}
 
     if not item["answerable"]:
-        row["refusal_correct"] = row["refused"] and not ans.citations
+        # correct = a clean refusal, OR (rule 9) related facts + "the documents do not specify ..."
+        row["refusal_correct"] = (row["refused"] and not ans.citations) or row["admits_unspecified"]
         return row
 
     good, total = citation_hits(ans, item)
@@ -104,7 +112,11 @@ def report(rows: list[dict], name: str) -> None:
                   f"{fmt(mean(r['citation_precision'] for r in rs)):>10} "
                   f"{fmt(mean(float(r['refused']) for r in rs)):>14}")
     if unans:
-        print(f"\n  Not-in-docs questions correctly refused: {sum(r['refusal_correct'] for r in unans)}/{len(unans)}")
+        print(f"\n  Not-in-docs questions correctly refused: {sum(r['refusal_correct'] for r in unans)}/{len(unans)}"
+              f"  (of which 'documents do not specify': {sum(r.get('admits_unspecified', False) for r in unans)})")
+        wrong = [r["id"] for r in unans if not r["refusal_correct"]]
+        if wrong:
+            print(f"  Should have refused: {', '.join(wrong)}")
     lat = [r["latency_s"] for r in rows]
     print(f"  Latency per question: median {statistics.median(lat):.1f} s, max {max(lat):.1f} s")
     bad = [r for r in ans if (r["faithfulness"] or 1) < 1 or r["correctness"] != "correct"]
