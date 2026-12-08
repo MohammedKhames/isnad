@@ -14,6 +14,7 @@ from pydantic import BaseModel, Field
 from app.api.auth import current_user
 from app.generation.answerer import answer_question
 from app.models import User
+from app.observability import propagate_attributes
 from app.retrieval.access import AccessScope
 
 router = APIRouter(tags=["ask"])
@@ -52,7 +53,9 @@ def ask(request: AskRequest, user: User = Depends(current_user)) -> AskResponse:
     start = time.perf_counter()
     try:
         # the scope comes from the verified token, never from the request body
-        result = answer_question(request.question, scope=AccessScope.for_user(user))
+        with propagate_attributes(user_id=user.username, tags=[user.tenant, user.role],
+                                  metadata={"tenant": user.tenant}, trace_name="ask"):
+            result = answer_question(request.question, scope=AccessScope.for_user(user))
     except RuntimeError as exc:          # e.g. all Gemini models are down
         raise HTTPException(status_code=503, detail=str(exc)) from exc
 

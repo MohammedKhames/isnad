@@ -23,7 +23,10 @@ async def lifespan(app: FastAPI):
     We load the 2 GB embedding model here, so the FIRST user does not wait for it.
     """
     from app.db import init_db
+    from app.observability import langfuse, tracing_enabled
     init_db()   # create tables if they do not exist yet
+    langfuse()  # start the tracing client (does nothing if keys are not set)
+    print(f"Langfuse tracing: {'ON' if tracing_enabled() else 'OFF (no keys in .env)'}")
     if settings.warmup_models:
         from app.retrieval.embedder import embed
         embed(["warmup"])
@@ -37,6 +40,7 @@ async def lifespan(app: FastAPI):
             classifier_says_injection("warmup")
             print("Injection classifier loaded and ready.")
     yield
+    langfuse().flush()   # send the last traces before the server stops
 
 
 app = FastAPI(

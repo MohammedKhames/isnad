@@ -45,3 +45,12 @@ def test_nothing_personal_reaches_the_llm(monkeypatch):
         assert secret not in everything_sent
     assert result.pii_redacted == ["EG_NATIONAL_ID", "IBAN", "PHONE"]
     assert EG_IBAN in result.citations[0].text      # the authorised user still sees the original
+
+
+def test_langfuse_mask_removes_pii_from_traces():
+    from app.observability import _mask
+    trace = {"input": "رقمي 29501011234567", "hits": [{"text": f"pay to {EG_IBAN}"}], "n": 3}
+    masked = _mask(data=trace)
+    assert "29501011234567" not in json.dumps(masked, ensure_ascii=False)
+    assert EG_IBAN not in json.dumps(masked, ensure_ascii=False)
+    assert masked["n"] == 3

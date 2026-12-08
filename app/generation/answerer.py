@@ -11,6 +11,7 @@ from google.genai import errors, types
 
 from app.core.config import get_settings
 from app.generation.prompt import SYSTEM_PROMPT, build_user_prompt, cited_numbers
+from app.observability import langfuse, observe
 from app.ingestion.arabic import normalize_arabic
 from app.retrieval.embedder import embed
 from app.retrieval.access import AccessScope
@@ -63,6 +64,7 @@ def _gemini() -> genai.Client:
 RETRYABLE = {429, 500, 502, 503, 504}
 
 
+@observe(name="gemini", as_type="generation", capture_input=False)
 def generate(question: str, hits: list[dict]) -> tuple[str, str]:
     """Ask the main model; if it is overloaded, fall back to the next one.
 
@@ -71,15 +73,27 @@ def generate(question: str, hits: list[dict]) -> tuple[str, str]:
     last_error: Exception | None = None
     for model in get_settings().gemini_models:
         try:
+            user_prompt = build_user_prompt(question, hits)
             response = _gemini().models.generate_content(
                 model=model,
-                contents=build_user_prompt(question, hits),
+                contents=user_prompt,
                 config=types.GenerateContentConfig(
                     system_instruction=SYSTEM_PROMPT,
                     temperature=0.0,   # factual QA: no creativity, same question -> same answer
                 ),
             )
-            return (response.text or "").strip(), model
+            text = (response.text or "").strip()
+            usage = getattr(response, "usage_metadata", None)
+            langfuse().update_current_generation(
+                model=model,
+                input=[{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": user_prompt}],
+                output=text,
+                model_parameters={"temperature": 0.0},
+                usage_details={"input": usage.prompt_token_count or 0,
+                               "output": usage.candidates_token_count or 0} if usage else None,
+                metadata={"fallbacks_tried": get_settings().gemini_models.index(model)},
+            )
+            return text, model
         except errors.APIError as exc:
             if exc.code not in RETRYABLE:
                 raise                      # e.g. 400 bad request / 403 bad key: a real bug, stop
@@ -102,7 +116,19 @@ def _lang(text: str) -> str:
     return "ar" if any("\u0600" <= c <= "\u06FF" for c in text) else "en"
 
 
+@observe(name="ask", capture_input=False, capture_output=False)
 def answer_question(question: str, scope: AccessScope | None = None) -> Answer:
+    result = _answer(question, scope)
+    langfuse().update_current_span(
+        input=result.question,                    # masked again by the Langfuse mask function
+        output=result.text,
+        metadata={"model": result.model, "blocked": result.blocked, "citations": len(result.citations),
+                  "pii_redacted": result.pii_redacted, "security_flags": result.security_flags},
+    )
+    return result
+
+
+def _answer(question: str, scope: AccessScope | None) -> Answer:
     # 1. mask personal data in the question BEFORE it is embedded, logged or sent anywhere
     masked_q = redact(question)
     clean_q = masked_q.text                       # redact() already normalizes the text

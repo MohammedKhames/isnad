@@ -28,6 +28,11 @@ class Settings(BaseSettings):
     # Retrieval
     use_reranker: bool = True
 
+    # Observability (Langfuse). Leave the keys empty to switch tracing off.
+    langfuse_public_key: str = ""
+    langfuse_secret_key: str = ""
+    langfuse_base_url: str = "https://cloud.langfuse.com"
+
     # Security
     injection_mode: str = "hybrid"   # rules | classifier | hybrid
     rerank_candidates: int = 30   # how many embedding results the reranker re-scores

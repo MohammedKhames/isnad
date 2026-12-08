@@ -2,6 +2,13 @@
 from __future__ import annotations
 
 import importlib
+import os
+
+# Tests must NEVER send traces to Langfuse, whatever .env says (environment variables
+# beat .env in pydantic-settings). Set before any app module is imported.
+os.environ["LANGFUSE_PUBLIC_KEY"] = ""
+os.environ["LANGFUSE_SECRET_KEY"] = ""
+os.environ["LANGFUSE_TRACING_ENABLED"] = "false"
 
 import pytest
 from fastapi.testclient import TestClient
