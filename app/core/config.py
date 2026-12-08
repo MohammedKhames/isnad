@@ -58,6 +58,9 @@ class Settings(BaseSettings):
     upload_dir: str = "data/raw/uploads"
     max_upload_mb: int = 50
 
+    # --- web UI (Step 19) ---
+    cors_origins: list[str] = ["http://localhost:3000"]   # the Next.js dev server
+
     # Leave empty to use Postgres; tests set e.g. "sqlite:///test.db"
     database_url_override: str = ""
 

@@ -30,7 +30,7 @@ def _fake_rag(monkeypatch, chunks):
     monkeypatch.setattr(answerer, "retrieve",
                         lambda *a, **k: [type("H", (), {"payload": c})() for c in chunks])
 
-    def fake_generate(question, hits):
+    def fake_generate(question, hits, on_delta=None):
         sent["hits"] = hits
         return "answer [1]", "fake-model"
     monkeypatch.setattr(answerer, "generate", fake_generate)

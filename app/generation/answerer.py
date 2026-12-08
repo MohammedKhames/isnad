@@ -1,6 +1,7 @@
 """The full RAG loop:  question -> retrieve -> prompt -> Gemini -> answer + citations."""
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from functools import lru_cache
 
@@ -10,7 +11,8 @@ from google import genai
 from google.genai import errors, types
 
 from app.core.config import get_settings
-from app.generation.prompt import SYSTEM_PROMPT, build_user_prompt, cited_numbers
+from app.generation.prompt import (NOT_AVAILABLE, SYSTEM_PROMPT, build_user_prompt, cited_numbers,
+                                   is_not_available, strip_citations)
 from app.observability import langfuse, observe
 from app.ingestion.arabic import normalize_arabic
 from app.retrieval.embedder import embed
@@ -65,24 +67,34 @@ RETRYABLE = {429, 500, 502, 503, 504}
 
 
 @observe(name="gemini", as_type="generation", capture_input=False)
-def generate(question: str, hits: list[dict]) -> tuple[str, str]:
+def generate(question: str, hits: list[dict], on_delta: Callable[[str], None] | None = None) -> tuple[str, str]:
     """Ask the main model; if it is overloaded, fall back to the next one.
 
+    on_delta: if given, the answer is STREAMED and every new piece of text is passed to it
+              (the web UI shows the answer while it is being written).
     Returns (answer_text, model_that_answered).
     """
     last_error: Exception | None = None
     for model in get_settings().gemini_models:
+        sent_any = False
         try:
             user_prompt = build_user_prompt(question, hits)
-            response = _gemini().models.generate_content(
-                model=model,
-                contents=user_prompt,
-                config=types.GenerateContentConfig(
-                    system_instruction=SYSTEM_PROMPT,
-                    temperature=0.0,   # factual QA: no creativity, same question -> same answer
-                ),
+            config = types.GenerateContentConfig(
+                system_instruction=SYSTEM_PROMPT,
+                temperature=0.0,   # factual QA: no creativity, same question -> same answer
             )
-            text = (response.text or "").strip()
+            if on_delta is None:
+                response = _gemini().models.generate_content(model=model, contents=user_prompt, config=config)
+                text = (response.text or "").strip()
+            else:
+                parts, response = [], None
+                for response in _gemini().models.generate_content_stream(
+                        model=model, contents=user_prompt, config=config):
+                    if response.text:
+                        parts.append(response.text)
+                        on_delta(response.text)
+                        sent_any = True
+                text = "".join(parts).strip()
             usage = getattr(response, "usage_metadata", None)
             langfuse().update_current_generation(
                 model=model,
@@ -97,9 +109,13 @@ def generate(question: str, hits: list[dict]) -> tuple[str, str]:
         except errors.APIError as exc:
             if exc.code not in RETRYABLE:
                 raise                      # e.g. 400 bad request / 403 bad key: a real bug, stop
+            if sent_any:                   # half an answer is already on the user's screen:
+                raise RuntimeError(f"{model} failed mid-answer ({exc.code}). Please ask again.") from exc
             print(f"[fallback] {model} failed with {exc.code}, trying next model...")
             last_error = exc
         except httpx.TransportError as exc:   # network dropped / client-side timeout
+            if sent_any:
+                raise RuntimeError(f"{model} connection dropped mid-answer. Please ask again.") from exc
             print(f"[fallback] {model} network error ({type(exc).__name__}), trying next model...")
             last_error = exc
     raise RuntimeError(f"All Gemini models failed. Last error: {last_error}")
@@ -117,8 +133,9 @@ def _lang(text: str) -> str:
 
 
 @observe(name="ask", capture_input=False, capture_output=False)
-def answer_question(question: str, scope: AccessScope | None = None) -> Answer:
-    result = _answer(question, scope)
+def answer_question(question: str, scope: AccessScope | None = None,
+                    on_delta: Callable[[str], None] | None = None) -> Answer:
+    result = _answer(question, scope, on_delta)
     langfuse().update_current_span(
         input=result.question,                    # masked again by the Langfuse mask function
         output=result.text,
@@ -128,7 +145,7 @@ def answer_question(question: str, scope: AccessScope | None = None) -> Answer:
     return result
 
 
-def _answer(question: str, scope: AccessScope | None) -> Answer:
+def _answer(question: str, scope: AccessScope | None, on_delta: Callable[[str], None] | None = None) -> Answer:
     # 1. mask personal data in the question BEFORE it is embedded, logged or sent anywhere
     masked_q = redact(question)
     clean_q = masked_q.text                       # redact() already normalizes the text
@@ -153,8 +170,7 @@ def _answer(question: str, scope: AccessScope | None) -> Answer:
             safe_hits.append(h)
     hits = safe_hits
     if not hits:   # nothing this user is allowed to see matches: don't even call the LLM
-        text = ("لا تتوفر هذه المعلومة في المستندات المتاحة." if _lang(clean_q) == "ar"
-                else "This information is not available in the provided documents.")
+        text = NOT_AVAILABLE[_lang(clean_q)]
         return Answer(question=question, text=text, model="none", pii_redacted=masked_q.entity_types,
                       security_flags=flags)
     # 4. mask personal data inside the retrieved chunks too (e.g. an HR file with IDs and IBANs);
@@ -163,7 +179,11 @@ def _answer(question: str, scope: AccessScope | None) -> Answer:
     llm_hits = [{**h, "text": m.text} for h, m in zip(hits, masked_chunks, strict=True)]
     pii_types = sorted(set(masked_q.entity_types).union(*(m.entity_types for m in masked_chunks)))
 
-    text, model = generate(clean_q, llm_hits)
+    text, model = generate(clean_q, llm_hits, on_delta)
+    # GUARD (found in evaluation, m012): "not available [1][2][3]" -- a refusal must never show
+    # sources, or the user thinks those documents support it. Enforced in code, not in the prompt.
+    if is_not_available(text, strict=False):
+        text = strip_citations(text)
     citations = [
         Citation(n, hits[n - 1]["source_file"], hits[n - 1]["page_start"], hits[n - 1]["page_end"],
                  hits[n - 1]["headings"], hits[n - 1]["text"])

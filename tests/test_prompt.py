@@ -52,3 +52,23 @@ def test_judge_sees_file_names(monkeypatch):
     except RuntimeError:
         pass
     assert "(eg_labor_law_ar.pdf, p.42" in seen["prompt"]
+
+
+def test_refusal_detection_strict_and_lenient():
+    from app.generation.prompt import is_not_available
+    m007 = "هذه المعلومة غير متوفرة في المستندات المتاحة، حيث إن قانون العمل المصري هو المطبق."
+    assert is_not_available("لا تتوفر هذه المعلومة في المستندات المتاحة.")
+    assert not is_not_available(m007) and is_not_available(m007, strict=False)
+    assert not is_not_available("The probation period is six months [1].", strict=False)
+
+
+def test_refusal_never_keeps_citations(monkeypatch):
+    # m012: "not available [1][2][3]" must reach the user without sources
+    import app.generation.answerer as answerer
+    hit = {"source_file": "eg.pdf", "page_start": 1, "page_end": 1, "headings": [], "text": "نص"}
+    monkeypatch.setattr(answerer, "retrieve", lambda *a, **k: [type("H", (), {"payload": hit})()] * 3)
+    monkeypatch.setattr(answerer, "embed", lambda texts: [[0.0]])
+    monkeypatch.setattr(answerer, "generate", lambda q, hits, on_delta=None:
+                        ("This information is not available in the provided documents. [1][2][3]", "m"))
+    result = answerer.answer_question("What health insurance do workers get?")
+    assert result.citations == [] and "[" not in result.text

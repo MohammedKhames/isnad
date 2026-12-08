@@ -28,7 +28,7 @@ def test_law_numbers_are_not_pii():
 def test_nothing_personal_reaches_the_llm(monkeypatch):
     sent = {}
 
-    def fake_generate(question, hits):
+    def fake_generate(question, hits, on_delta=None):
         sent["question"], sent["hits"] = question, hits
         return "answer [1]", "fake-model"
 

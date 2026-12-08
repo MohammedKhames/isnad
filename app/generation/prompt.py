@@ -31,6 +31,26 @@ Rules:
    - English: "The provided documents do not specify"
 """
 
+# rule 4: the exact "not in the documents" sentences
+NOT_AVAILABLE = {"ar": "لا تتوفر هذه المعلومة في المستندات المتاحة.",
+                 "en": "This information is not available in the provided documents."}
+# the same meaning in other words (seen in evaluation: "هذه المعلومة غير متوفرة في المستندات المتاحة")
+_NOT_AVAILABLE_LOOSE = re.compile(
+    r"(لا تتوفر|غير متوفرة|غير متاحة|لا توجد)[^.\n]{0,40}المستندات"
+    r"|not available in the (provided )?documents|documents do not contain", re.IGNORECASE)
+
+
+def is_not_available(text: str, strict: bool = True) -> bool:
+    """Is this answer a 'not in the documents' refusal? strict = the exact rule-4 sentence."""
+    if any(p.rstrip(".") in text for p in NOT_AVAILABLE.values()):
+        return True
+    return not strict and bool(_NOT_AVAILABLE_LOOSE.search(text))
+
+
+def strip_citations(text: str) -> str:
+    return re.sub(r"\s*\[\d+\]", "", text).strip()
+
+
 # rule 9 openers: the answer gives related facts but admits the asked detail is missing
 UNSPECIFIED_MARKERS = ("لا تحدد المستندات المتاحة", "The provided documents do not specify")
 

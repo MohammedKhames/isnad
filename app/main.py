@@ -6,6 +6,7 @@ Docs at:   http://localhost:8000/docs
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.ask import router as ask_router
 from app.api.auth import router as auth_router
@@ -46,8 +47,16 @@ async def lifespan(app: FastAPI):
 app = FastAPI(
     title=settings.app_name,
     description="Trusted, source-grounded bilingual (Arabic-English) knowledge assistant",
-    version="0.5.0",
+    version="0.6.0",
     lifespan=lifespan,
+)
+
+# the browser blocks calls from http://localhost:3000 (UI) to :8000 (API) unless the API allows that origin
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.cors_origins,
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
 
 app.include_router(health_router)

@@ -103,7 +103,7 @@ def test_ask_uses_scope_from_token_not_from_body(app_env, monkeypatch):
     client, login, _ = app_env
     seen = {}
 
-    def fake_answer(question, scope=None):
+    def fake_answer(question, scope=None, on_delta=None):
         seen["scope"] = scope
         return Answer(question=question, text="ok", model="fake")
     monkeypatch.setattr(ask_module, "answer_question", fake_answer)

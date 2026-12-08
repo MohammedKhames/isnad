@@ -46,3 +46,47 @@ def test_falls_back_on_timeout_504(monkeypatch):
     models = use_fake(monkeypatch, failing={"main": 504})
     assert answerer.generate("q", [])[1] == "backup"
     assert models.calls == ["main", "backup"]
+
+
+class FakeStreamModels:
+    """generate_content_stream: yields pieces; can fail before or after the first piece."""
+    def __init__(self, fail_before=(), fail_after=()):
+        self.fail_before, self.fail_after, self.calls = set(fail_before), set(fail_after), []
+
+    def generate_content_stream(self, model, contents, config):
+        self.calls.append(model)
+        if model in self.fail_before:
+            raise errors.APIError(503, {"error": {"message": "x", "status": "X"}})
+        yield type("R", (), {"text": f"{model}: part1 "})()
+        if model in self.fail_after:
+            raise errors.APIError(503, {"error": {"message": "x", "status": "X"}})
+        yield type("R", (), {"text": "part2 [1]"})()
+
+
+def use_stream_fake(monkeypatch, **kw):
+    fake = type("C", (), {"models": FakeStreamModels(**kw)})()
+    monkeypatch.setattr(answerer, "_gemini", lambda: fake)
+    monkeypatch.setattr(answerer, "get_settings", lambda: type("S", (), {"gemini_models": ["main", "backup"]})())
+    return fake.models
+
+
+def test_streaming_passes_every_piece(monkeypatch):
+    use_stream_fake(monkeypatch)
+    pieces = []
+    assert answerer.generate("q", [], on_delta=pieces.append) == ("main: part1 part2 [1]", "main")
+    assert pieces == ["main: part1 ", "part2 [1]"]
+
+
+def test_streaming_falls_back_before_first_piece(monkeypatch):
+    models = use_stream_fake(monkeypatch, fail_before={"main"})
+    pieces = []
+    assert answerer.generate("q", [], on_delta=pieces.append)[1] == "backup"
+    assert models.calls == ["main", "backup"] and pieces[0].startswith("backup")
+
+
+def test_streaming_does_not_mix_two_models_in_one_answer(monkeypatch):
+    # main already sent text, then failed: switching to backup would glue two answers together
+    models = use_stream_fake(monkeypatch, fail_after={"main"})
+    with pytest.raises(RuntimeError, match="mid-answer"):
+        answerer.generate("q", [], on_delta=lambda t: None)
+    assert models.calls == ["main"]

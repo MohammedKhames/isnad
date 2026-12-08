@@ -1,4 +1,4 @@
-"""POST /ask — the main Isnad endpoint.
+"""POST /ask and POST /ask/stream — the main Isnad endpoints.
 
 Request and response are Pydantic models, so FastAPI:
   * validates the input (empty or huge questions are rejected with 422),
@@ -6,13 +6,18 @@ Request and response are Pydantic models, so FastAPI:
 """
 from __future__ import annotations
 
+import json
+import queue
+import threading
 import time
+from collections.abc import Iterator
 
 from fastapi import APIRouter, Depends, HTTPException
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
 from app.api.auth import current_user
-from app.generation.answerer import answer_question
+from app.generation.answerer import Answer, answer_question
 from app.models import User
 from app.observability import propagate_attributes
 from app.retrieval.access import AccessScope
@@ -46,19 +51,7 @@ class AskResponse(BaseModel):
     security_flags: list[str] = Field(default_factory=list, description="which injection detectors fired")
 
 
-@router.post("/ask", response_model=AskResponse)
-def ask(request: AskRequest, user: User = Depends(current_user)) -> AskResponse:
-    # A plain `def` (not async): FastAPI runs it in a worker thread, so the heavy
-    # embedding + LLM call does not block other requests.
-    start = time.perf_counter()
-    try:
-        # the scope comes from the verified token, never from the request body
-        with propagate_attributes(user_id=user.username, tags=[user.tenant, user.role],
-                                  metadata={"tenant": user.tenant}, trace_name="ask"):
-            result = answer_question(request.question, scope=AccessScope.for_user(user))
-    except RuntimeError as exc:          # e.g. all Gemini models are down
-        raise HTTPException(status_code=503, detail=str(exc)) from exc
-
+def _to_response(result: Answer, start: float) -> AskResponse:
     return AskResponse(
         question=result.question,
         answer=result.text,
@@ -73,3 +66,62 @@ def ask(request: AskRequest, user: User = Depends(current_user)) -> AskResponse:
         blocked=result.blocked,
         security_flags=result.security_flags,
     )
+
+
+def _run(question: str, user: User, on_delta=None) -> Answer:
+    # the scope comes from the verified token, never from the request body
+    with propagate_attributes(user_id=user.username, tags=[user.tenant, user.role],
+                              metadata={"tenant": user.tenant}, trace_name="ask"):
+        return answer_question(question, scope=AccessScope.for_user(user), on_delta=on_delta)
+
+
+@router.post("/ask", response_model=AskResponse)
+def ask(request: AskRequest, user: User = Depends(current_user)) -> AskResponse:
+    # A plain `def` (not async): FastAPI runs it in a worker thread, so the heavy
+    # embedding + LLM call does not block other requests.
+    start = time.perf_counter()
+    try:
+        result = _run(request.question, user)
+    except RuntimeError as exc:          # e.g. all Gemini models are down
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    return _to_response(result, start)
+
+
+def _sse(event: str, data: dict) -> str:
+    """One Server-Sent Event. JSON keeps newlines inside the answer safe."""
+    return f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
+
+
+@router.post("/ask/stream")
+def ask_stream(request: AskRequest, user: User = Depends(current_user)) -> StreamingResponse:
+    """Same as /ask, but the answer arrives word by word (Server-Sent Events).
+
+    Events:  delta {"text": "..."}  (many)  ->  done {AskResponse}   or   error {"detail": "..."}
+
+    The RAG pipeline runs in its own thread and pushes events into a queue; the response just
+    forwards them. This keeps the pipeline (and its Langfuse trace) ordinary synchronous code.
+    """
+    start = time.perf_counter()
+    events: queue.Queue[tuple[str, dict]] = queue.Queue()
+
+    def work() -> None:
+        try:
+            result = _run(request.question, user, on_delta=lambda t: events.put(("delta", {"text": t})))
+            events.put(("done", _to_response(result, start).model_dump()))
+        except RuntimeError as exc:                     # all models down / failed mid-answer
+            events.put(("error", {"detail": str(exc)}))
+        except Exception as exc:                        # never leave the browser waiting forever
+            print(f"[ask/stream] unexpected error: {exc!r}")
+            events.put(("error", {"detail": "Internal error while answering."}))
+
+    threading.Thread(target=work, daemon=True).start()
+
+    def stream() -> Iterator[str]:
+        while True:
+            event, data = events.get()
+            yield _sse(event, data)
+            if event in ("done", "error"):
+                return
+
+    return StreamingResponse(stream(), media_type="text/event-stream",
+                             headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})

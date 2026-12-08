@@ -22,15 +22,15 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from app.core.config import get_settings  # noqa: E402
 from app.evaluation.judge import CORRECTNESS_SCORE, faithfulness, judge  # noqa: E402
 from app.generation.answerer import answer_question  # noqa: E402
-from app.generation.prompt import UNSPECIFIED_MARKERS  # noqa: E402
+from app.generation.prompt import UNSPECIFIED_MARKERS, is_not_available  # noqa: E402
 
 GOLD = Path("eval/gold_qa.jsonl")
 RESULTS = Path("eval/results")
-REFUSAL_MARKERS = ("لا تتوفر هذه المعلومة", "not available in the provided documents")
 
 
-def is_refusal(text: str) -> bool:
-    return any(m in text for m in REFUSAL_MARKERS)
+def is_refusal(text: str, strict: bool = True) -> bool:
+    """strict = the exact rule-4 sentence; lenient = the same meaning in other words."""
+    return is_not_available(text, strict=strict)
 
 
 def admits_unspecified(text: str) -> bool:
@@ -63,12 +63,15 @@ def evaluate_one(item: dict, judge_models: list[str]) -> dict:
     row = {"id": item["id"], "question_lang": item["question_lang"], "cross_lingual": item["cross_lingual"],
            "answerable": item["answerable"], "source_file": item["source_file"], "answer": ans.text,
            "model": ans.model, "latency_s": round(time.perf_counter() - start, 2),
-           "refused": is_refusal(ans.text), "admits_unspecified": admits_unspecified(ans.text),
+           "refused": is_refusal(ans.text), "refused_lenient": is_refusal(ans.text, strict=False),
+           "admits_unspecified": admits_unspecified(ans.text),
            "n_citations": len(ans.citations)}
 
     if not item["answerable"]:
         # correct = a clean refusal, OR (rule 9) related facts + "the documents do not specify ..."
         row["refusal_correct"] = (row["refused"] and not ans.citations) or row["admits_unspecified"]
+        # lenient: a refusal in other words also counts (reported separately, never mixed with strict)
+        row["refusal_correct_lenient"] = (row["refused_lenient"] and not ans.citations) or row["admits_unspecified"]
         return row
 
     good, total = citation_hits(ans, item)
@@ -95,6 +98,11 @@ def fmt(v) -> str:
     return "  -  " if v is None else f"{v:6.1%}"
 
 
+def lenient_ok(r: dict) -> bool:
+    # recomputed from the saved answer, so older result files get the lenient score too
+    return (is_refusal(r["answer"], strict=False) and r["n_citations"] == 0) or r.get("admits_unspecified", False)
+
+
 def report(rows: list[dict], name: str) -> None:
     ans = [r for r in rows if r["answerable"]]
     unans = [r for r in rows if not r["answerable"]]
@@ -112,7 +120,8 @@ def report(rows: list[dict], name: str) -> None:
                   f"{fmt(mean(r['citation_precision'] for r in rs)):>10} "
                   f"{fmt(mean(float(r['refused']) for r in rs)):>14}")
     if unans:
-        print(f"\n  Not-in-docs questions correctly refused: {sum(r['refusal_correct'] for r in unans)}/{len(unans)}"
+        print(f"\n  Not-in-docs questions correctly refused: {sum(r['refusal_correct'] for r in unans)}/{len(unans)} strict"
+              f", {sum(lenient_ok(r) for r in unans)}/{len(unans)} lenient"
               f"  (of which 'documents do not specify': {sum(r.get('admits_unspecified', False) for r in unans)})")
         wrong = [r["id"] for r in unans if not r["refusal_correct"]]
         if wrong:
