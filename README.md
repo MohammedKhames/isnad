@@ -23,9 +23,9 @@ the documents, and never shows one company's or one role's documents to someone 
 
 | | |
 |---|---|
-| **Grounded answers** | 100% faithfulness on 90 gold questions (v2); every fact carries a `[n]` citation to file + page |
-| **Bilingual + cross-lingual** | Arabic question on an English law (and the reverse): 97.1% correct; the reranker lifts cross-lingual Hit@1 from 45.7% to 80.0% |
-| **Knows what it doesn't know** | Refuses questions whose answer is not in the documents; a refusal never shows sources (enforced in code) |
+| **Grounded answers** | Final run: 100% faithful, 100% correct, 100% cite the right page on 90 gold questions; every fact carries a `[n]` citation to file + page |
+| **Bilingual + cross-lingual** | Arabic question on an English law (and the reverse): 100% correct in the final run; the reranker lifts cross-lingual Hit@1 from 45.7% to 80.0% |
+| **Knows what it doesn't know** | Refused all 11 questions whose answer is not in the documents; a refusal never shows sources (enforced in code) |
 | **Multi-tenant access control** | Tenant + clearance filter applied *inside* the vector search; zero cross-tenant leakage in tests |
 | **Security** | PII masked before any external LLM call; hybrid prompt-injection detection (97.1% detection, 0% false positives on 111 real questions) |
 | **Arabic PDFs that break other tools** | Presentation-form glyphs, mirrored digits (`5202` → `2025`), scanned pages via Tesseract OCR |
@@ -97,12 +97,13 @@ All numbers come from scripts in `scripts/` and saved result files in `eval/resu
 | Run | Faithful | Correct | Citation hit | Citation precision | False refusal | Not-in-docs refused (strict / lenient) |
 |---|---|---|---|---|---|---|
 | v1 | 98.9% | 98.3% | 98.9% | 88.0% | 1.1% | 10/11 |
-| v2 | **100%** | **98.9%** | 98.9% | **91.6%** | 1.1% | 9/11 / 10/11 |
-| v3 | _running_ | | | | | |
+| v2 | 100% | 98.9% | 98.9% | **91.6%** | 1.1% | 9/11 / 10/11 |
+| **v3 (final)** | **100%** | **100%** | **100%** | 89.6% | **0%** | **11/11 / 11/11** |
 
 v1→v2 changes: the judge now sees source headers; prompt rule 9 for "the topic is covered but the asked detail is not"; reranker candidates 30→50.
 v2→v3: a code guard that strips citations from refusals, and a corrected gold question (see `eval/GOLD_CHANGES.md`).
 Every gold change is logged with its reason, and every run is re-evaluated on **all** questions, not only the ones that failed.
+Caveats on v3: the free quota ran out mid-run, so 22 answers came from gemini-3.6-flash and 79 from gemini-3.5-flash-lite, and 67 of the 88 judged answers were graded by the model that wrote them (self-evaluation tends to be lenient). These are also the same questions that guided the fixes. Treat v3 as an upper estimate; a human spot-check and a held-out set are future work.
 
 ### Security
 
