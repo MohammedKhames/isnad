@@ -76,10 +76,14 @@ export function Message({ msg }: { msg: ChatMessage }) {
                   <span className="mr-2 inline-flex h-5 min-w-5 items-center justify-center rounded-md bg-brand-100 px-1 text-xs font-semibold text-brand-700">
                     {c.number}
                   </span>
-                  <span className="font-medium">{c.source_file}</span>
+                  <bdi className="font-medium">{c.source_file}</bdi>
                   <span className="text-stone-500"> · {pages(c)}</span>
                   {c.headings.length > 0 && (
-                    <span dir="auto" className="text-stone-500"> · {c.headings.join(" › ")}</span>
+                    <span className="text-stone-500">
+                      {" · "}
+                      {/* <bdi> isolates Arabic headings so "(" and ")" don't jump around */}
+                      <bdi>{c.headings.join(" › ")}</bdi>
+                    </span>
                   )}
                 </summary>
                 <p dir="auto" className="mt-2 whitespace-pre-wrap text-stone-600">

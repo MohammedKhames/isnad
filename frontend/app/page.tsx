@@ -1,11 +1,9 @@
 "use client";
-import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { Header } from "@/components/Header";
 import { Message, type ChatMessage } from "@/components/Message";
 import { ApiError, askStream } from "@/lib/api";
-import { useAuth } from "@/lib/auth";
-
-const ROLE_LABEL = { employee: "Employee", manager: "Manager", admin: "Admin" } as const;
+import { useRequireUser } from "@/lib/useRequireUser";
 
 // example questions per company (the documents each tenant has)
 const EXAMPLES: Record<string, string[]> = {
@@ -14,17 +12,12 @@ const EXAMPLES: Record<string, string[]> = {
 };
 
 export default function Home() {
-  const { user, token, ready, logout } = useAuth();
-  const router = useRouter();
+  const { user, token, ready, logout } = useRequireUser();
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (ready && !user) router.replace("/login");   // protected page
-  }, [ready, user, router]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -79,19 +72,7 @@ export default function Home() {
 
   return (
     <div className="flex h-screen flex-col">
-      <header className="flex items-center justify-between border-b border-stone-200 bg-white px-6 py-3">
-        <span className="text-lg font-semibold">
-          Isnad <span className="font-normal text-stone-400">|</span> <span lang="ar">إسناد</span>
-        </span>
-        <div className="flex items-center gap-3 text-sm">
-          <span className="rounded-full bg-brand-50 px-3 py-1 text-brand-700">
-            {user.username} · {ROLE_LABEL[user.role]} · {user.tenant}
-          </span>
-          <button onClick={logout} className="text-stone-500 hover:text-stone-900">
-            Sign out
-          </button>
-        </div>
-      </header>
+      <Header />
 
       <main className="flex-1 overflow-y-auto">
         <div className="mx-auto max-w-3xl space-y-5 px-4 py-8">

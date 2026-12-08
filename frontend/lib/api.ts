@@ -99,3 +99,34 @@ export async function askStream(question: string, token: string, h: StreamHandle
     }
   }
 }
+
+// ---------- /documents ----------
+export type DocStatus = "queued" | "processing" | "indexed" | "failed" | "superseded";
+
+export type DocumentOut = {
+  id: number;
+  filename: string;
+  tenant: string;
+  access_level: number;
+  uploaded_by: string;
+  size_bytes: number;
+  status: DocStatus;
+  pages: number | null;
+  chunks: number | null;
+  error: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export const listDocuments = (token: string) => request<DocumentOut[]>("/documents", {}, token);
+
+export function uploadDocument(token: string, file: File, accessLevel: number) {
+  const body = new FormData();                 // multipart/form-data: the browser sets the boundary itself
+  body.append("file", file);
+  body.append("access_level", String(accessLevel));
+  return request<{ document: DocumentOut; duplicate: boolean; message: string }>(
+    "/documents",
+    { method: "POST", body },
+    token,
+  );
+}
