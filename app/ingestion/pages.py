@@ -6,7 +6,9 @@ for whole lines only ever found the first one (found on 9 Dec 2026, UAE law, p.7
 from __future__ import annotations
 
 import re
+import unicodedata
 from dataclasses import dataclass
+from difflib import SequenceMatcher
 from pathlib import Path
 
 import pymupdf
@@ -58,6 +60,38 @@ def _match_words(page: pymupdf.Page, passage: str) -> list[tuple]:
     return best if len(best) >= MIN_RUN else []
 
 
+MIN_CHARS = 20          # character fallback: a matching run must be at least this long
+
+
+def _compact(text: str) -> str:
+    return "".join(c for c in unicodedata.normalize("NFKC", text) if c.isalnum())
+
+
+def _match_chars(page: pymupdf.Page, passage: str) -> list[tuple]:
+    """Fallback for PDFs whose words come out split or glued (the Egyptian law: 'العما' + 'ل').
+
+    Compare letters only, ignoring spaces, and keep the long runs that match.
+    Returns fake 'words' (one per matched character) so _line_rects can group them by line.
+    """
+    chars: list[tuple] = []        # (x0, y0, x1, y1, ch, block, line, 0) per normalised letter
+    for b_no, block in enumerate(page.get_text("rawdict")["blocks"]):
+        for l_no, line in enumerate(block.get("lines", [])):
+            for span in line["spans"]:
+                for ch in span["chars"]:
+                    for c in _compact(ch["c"]):          # NFKC can turn one glyph into two letters
+                        chars.append((*ch["bbox"], c, b_no, l_no, 0))
+    page_text = "".join(c[4] for c in chars)
+    want = _compact(passage)
+    if not page_text or not want:
+        return []
+    m = SequenceMatcher(None, page_text, want, autojunk=False)
+    out: list[tuple] = []
+    for a, _b, size in m.get_matching_blocks():
+        if size >= MIN_CHARS:
+            out.extend(chars[a:a + size])
+    return out
+
+
 def _line_rects(words: list[tuple]) -> list[pymupdf.Rect]:
     """One rectangle per text line, so the mark looks like a highlighter, not a word cloud."""
     lines: dict[tuple, pymupdf.Rect] = {}
@@ -79,7 +113,8 @@ def render_page(pdf_path: str | Path, page_number: int, highlight: str | None = 
         page = doc[page_number - 1]
         box = None
         if highlight:
-            rects = _line_rects(_match_words(page, highlight))
+            words = _match_words(page, highlight) or _match_chars(page, highlight)
+            rects = _line_rects(words)
             for rect in rects:
                 mark = page.add_highlight_annot(rect)     # only on this in-memory copy, never saved
                 mark.set_colors(stroke=MARK_COLOR)

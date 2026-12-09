@@ -88,3 +88,15 @@ def test_file_download(app_env, tmp_path):
     r = client.get(f"/documents/{doc_id}/file", headers=login("gulf_employee"))
     assert r.status_code == 200 and r.content[:4] == b"%PDF"
     assert client.get(f"/documents/{doc_id}/file", headers=login("nile_employee")).status_code == 404
+
+
+def test_letter_fallback_when_pdf_words_are_split(tmp_path):
+    """The Egyptian law's text layer splits and glues words ('العما' + 'ل'); letters still match."""
+    pdf = tmp_path / "split.pdf"
+    doc = pymupdf.open()
+    page = doc.new_page()
+    page.insert_text((72, 100), "Emp loyee app ointed fo r th efi rst ti me sh all be sub ject")
+    page.insert_text((72, 200), "Unrelated text about salaries and grades.")
+    doc.save(pdf)
+    box = render_page(pdf, 1, "Employee appointed for the first time shall be subject").box
+    assert box is not None and box[3] * 842 < 150      # marks the split line, not the unrelated one

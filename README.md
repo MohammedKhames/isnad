@@ -9,13 +9,11 @@ the documents, and never shows one company's or one role's documents to someone 
 > Graduation project, Generative AI Diploma 2026, Route.
 > Mohammed Khamis Berki Atwa. Instructor: Mahmoud Yehia. Mentor: Ahmed Elhefnawi.
 
-| Chat with streaming answers and sources | Prompt-injection blocked before the LLM |
-|---|---|
-| ![chat](docs/screenshots/chat.png) | ![blocked](docs/screenshots/blocked.png) |
+![Isnad: saved conversations, a cited answer, and the source viewer zoomed to the cited passage](docs/screenshots/chat_viewer.png)
 
-| Documents page (admin upload with access level) |
-|---|
-| ![documents](docs/screenshots/documents.png) |
+| Arabic answer with its source card | Admin dashboard (own company only) |
+|---|---|
+| ![Arabic answer](docs/screenshots/chat_arabic.png) | ![Dashboard](docs/screenshots/dashboard.png) |
 
 ---
 
@@ -30,7 +28,9 @@ the documents, and never shows one company's or one role's documents to someone 
 | **Security** | PII masked before any external LLM call; hybrid prompt-injection detection (97.1% detection, 0% false positives on 111 real questions) |
 | **Arabic PDFs that break other tools** | Presentation-form glyphs, mirrored digits (`5202` → `2025`), scanned pages via Tesseract OCR |
 | **Observability** | Every request traced in Langfuse (retrieval, rerank, LLM, tokens, cost), with PII masked in the traces |
-| **Measured, not claimed** | 3 evaluation suites (retrieval, security, answers) and 78 automated tests |
+| **See the source yourself** | Click any `[n]`: the original PDF page opens beside the answer, the passage highlighted and zoomed to (access-checked) |
+| **A real web app** | Next.js UI in Arabic or English (full right-to-left), saved conversations per user, document upload, and an admin dashboard |
+| **Measured, not claimed** | 3 evaluation suites (retrieval, security, answers) and 95 automated tests |
 
 ---
 
@@ -171,7 +171,7 @@ When its status turns **indexed**, ask about it from **Chat**.
 ### Tests and evaluations
 
 ```bash
-uv run pytest -q                                              # 78 tests, no GPU / API key needed
+uv run pytest -q                                              # 95 tests, no GPU / API key needed
 uv run python scripts/eval_retrieval.py --candidates 50       # retrieval metrics
 uv run python scripts/eval_injection.py                       # injection detection
 uv run python scripts/eval_pii.py                             # PII redaction
@@ -180,19 +180,38 @@ uv run python scripts/eval_answers.py --name myrun            # end-to-end answe
 
 ---
 
+## API
+
+| Method | Path | Who | What |
+|---|---|---|---|
+| `POST` | `/auth/token` | anyone | JWT for a user (form body) |
+| `GET` | `/auth/me` | user | the signed-in user |
+| `POST` | `/ask` · `/ask/stream` | user | answer with citations (`/ask/stream` = Server-Sent Events); optional `conversation_id` |
+| `GET` | `/conversations` · `/conversations/{id}` | user | own conversation list / one conversation with its saved answers |
+| `PATCH` · `DELETE` | `/conversations/{id}` | user | rename / delete own conversation |
+| `GET` | `/documents` · `/documents/{id}` | user | documents the user may see |
+| `GET` | `/documents/{id}/pages/{n}` | user | the page as PNG, cited passage highlighted; `X-Highlight-Box` header gives its position |
+| `GET` | `/documents/{id}/file` | user | the original PDF |
+| `POST` | `/documents` | admin | upload a PDF with an access level |
+| `GET` | `/admin/stats?days=30` | admin | dashboard numbers for the admin's company |
+
+Every document route applies the same tenant + clearance rule as search: a document you may not see returns **404**, so its existence is not revealed. Another user's conversation also returns 404.
+
+---
+
 ## Project layout
 
 ```
 isnad/
 ├── app/
-│   ├── api/            # auth, ask (+ SSE streaming), documents, health
-│   ├── ingestion/      # Arabic normalisation, Docling chunker + OCR, upload service
+│   ├── api/            # auth, ask (+ SSE streaming), conversations, documents (+ page images), admin stats, health
+│   ├── ingestion/      # Arabic normalisation, Docling chunker + OCR, upload service, page renderer
 │   ├── retrieval/      # embedder, reranker, Qdrant store, access scope, pipeline
 │   ├── generation/     # prompt (rules, citations), answerer (fallback, guards)
 │   ├── security/       # PII redaction, prompt-injection detection
 │   ├── evaluation/     # LLM judge
-│   ├── observability.py, worker.py, models.py, db.py
-├── frontend/           # Next.js UI: login, chat, documents
+│   ├── conversations.py, observability.py, worker.py, models.py, db.py
+├── frontend/           # Next.js UI: login, chat + history + source viewer, documents, dashboard (AR/EN)
 ├── scripts/            # evaluations, gold-set tools, debugging helpers
 ├── eval/               # gold Q&A, security cases, results, GOLD_CHANGES.md
 ├── tests/              # pytest suite
@@ -207,4 +226,6 @@ isnad/
 - **Evaluation:** the gold set is 101 questions over 3 documents; when the main model's quota ran out, the same model answered and judged (self-evaluation bias). The PII cases were written by the author.
 - **Session token** is kept in `localStorage` for the demo; production should use an httpOnly cookie.
 - **Free-tier Gemini** content may be used by Google to improve its products; a real deployment needs a paid tier.
-- Next steps: hybrid BM25 + dense retrieval, document deletion, an adversarial PII test set, deployment.
+- **Conversation history is saved but not yet used as memory:** each question is answered on its own, so a follow-up like "and for managers?" is not understood.
+- **Source highlighting** depends on the PDF's text layer: it matches word by word, then letter by letter for PDFs with split words (the Egyptian law); a passage whose text differs too much (e.g. different digit or tanween forms) is only partly marked.
+- Next steps: hybrid BM25 + dense retrieval, follow-up questions using the saved history, document deletion, an adversarial PII test set, deployment.
