@@ -3,7 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAuth } from "@/lib/auth";
 import { useLang } from "@/lib/i18n";
-import { IconChat, IconDocs, IconLogout } from "./Icons";
+import { IconChart, IconChat, IconDocs, IconLogout } from "./Icons";
 import { LangToggle } from "./LangToggle";
 import { Wordmark } from "./Logo";
 
@@ -34,6 +34,7 @@ export function Header() {
         <nav className="hidden gap-1 sm:flex">
           {tab("/", t("chat"), <IconChat className="h-4 w-4" />)}
           {tab("/documents", t("documents"), <IconDocs className="h-4 w-4" />)}
+          {user.role === "admin" && tab("/admin", t("dashboard"), <IconChart className="h-4 w-4" />)}
         </nav>
       </div>
       <div className="flex items-center gap-3">

@@ -8,6 +8,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.api.admin import router as admin_router
 from app.api.ask import router as ask_router
 from app.api.auth import router as auth_router
 from app.api.conversations import router as conversations_router
@@ -58,6 +59,7 @@ app.add_middleware(
     allow_origins=settings.cors_origins,
     allow_methods=["*"],
     allow_headers=["*"],
+    expose_headers=["X-Highlight-Box"],   # otherwise the browser hides this header from our JS
 )
 
 app.include_router(health_router)
@@ -65,6 +67,7 @@ app.include_router(auth_router)
 app.include_router(ask_router)
 app.include_router(documents_router)
 app.include_router(conversations_router)
+app.include_router(admin_router)
 
 
 @app.get("/")

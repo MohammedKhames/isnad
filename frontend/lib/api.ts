@@ -170,10 +170,51 @@ async function fetchBlob(path: string, token: string, signal?: AbortSignal): Pro
   return res.blob();
 }
 
-/** The page as an image. <img src> cannot send our token, so we fetch it and use a blob: URL. */
-export function getPageImage(token: string, documentId: number, page: number, highlight?: string, signal?: AbortSignal) {
-  const q = highlight ? `?highlight=${encodeURIComponent(highlight.slice(0, 400))}` : "";
-  return fetchBlob(`/documents/${documentId}/pages/${page}${q}`, token, signal);
+export type Box = { x0: number; y0: number; x1: number; y1: number };   // fractions of the page
+
+/** The page as an image. <img src> cannot send our token, so we fetch it and use a blob: URL.
+ *  `box` = where the cited passage is on the page (if it was found), for zooming to it. */
+// Bump when the page renderer changes: pages are cached by the browser for an hour, and an old cached
+// image (found on 9 Dec 2026) kept showing the old one-line highlight with no zoom box.
+const RENDER_VERSION = "2";
+
+export async function getPageImage(token: string, documentId: number, page: number, highlight?: string, signal?: AbortSignal) {
+  const q = new URLSearchParams({ v: RENDER_VERSION });
+  if (highlight) q.set("highlight", highlight.slice(0, 400));
+  const res = await fetch(`${API_URL}/documents/${documentId}/pages/${page}?${q}`, {
+    headers: { Authorization: `Bearer ${token}` },
+    signal,
+  });
+  if (!res.ok) throw new ApiError(res.status, res.statusText);
+  const raw = res.headers.get("X-Highlight-Box");
+  const n = raw?.split(",").map(Number);
+  const box: Box | null = n && n.length === 4 && n.every(Number.isFinite) ? { x0: n[0], y0: n[1], x1: n[2], y1: n[3] } : null;
+  return { blob: await res.blob(), box };
 }
 
 export const getDocumentFile = (token: string, documentId: number) => fetchBlob(`/documents/${documentId}/file`, token);
+
+// ---------- /admin/stats (dashboard) ----------
+export type NameCount = { name: string; count: number };
+export type Stats = {
+  tenant: string;
+  days: number;
+  questions: number;
+  conversations: number;
+  active_users: number;
+  avg_latency_ms: number | null;
+  p95_latency_ms: number | null;
+  blocked: number;
+  pii_masked: number;
+  not_in_documents: number;
+  fallback_answers: number;
+  per_day: { day: string; questions: number; blocked: number }[];
+  models: NameCount[];
+  top_sources: NameCount[];
+  documents: NameCount[];
+  pages_indexed: number;
+  chunks_indexed: number;
+  recent_blocked: { when: string; username: string; question: string; flags: string[] }[];
+};
+
+export const getStats = (token: string, days: number) => request<Stats>(`/admin/stats?days=${days}`, {}, token);

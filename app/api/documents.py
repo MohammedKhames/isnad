@@ -101,13 +101,16 @@ def get_page_image(
     """One page of the original PDF as a PNG, for the source viewer. Same access rule as search."""
     doc = _get_visible(document_id, user)
     try:
-        png = render_page(doc.stored_path, page, highlight)
+        page_img = render_page(doc.stored_path, page, highlight)
     except FileNotFoundError:
         raise HTTPException(status_code=404, detail="The original file is missing") from None
     except PageOutOfRange:
         raise HTTPException(status_code=404, detail="No such page") from None
     # private: a shared cache must never keep a confidential page
-    return Response(png, media_type="image/png", headers={"Cache-Control": "private, max-age=3600"})
+    headers = {"Cache-Control": "private, max-age=3600"}
+    if page_img.box:   # where the passage is, so the viewer can zoom to it
+        headers["X-Highlight-Box"] = ",".join(f"{v:.4f}" for v in page_img.box)
+    return Response(page_img.png, media_type="image/png", headers=headers)
 
 
 @router.get("/{document_id}/file")
