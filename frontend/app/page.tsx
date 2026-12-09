@@ -1,30 +1,43 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { Header } from "@/components/Header";
+import { IconSend, IconStop } from "@/components/Icons";
+import { Logo } from "@/components/Logo";
 import { Message, type ChatMessage } from "@/components/Message";
 import { ApiError, askStream } from "@/lib/api";
+import { useLang } from "@/lib/i18n";
 import { useRequireUser } from "@/lib/useRequireUser";
 
-// example questions per company (the documents each tenant has)
 const EXAMPLES: Record<string, string[]> = {
-  nile_co: ["ما هي مدة الإجازة السنوية للعامل؟", "ما الحد الأقصى لفترة الاختبار؟", "How many hours can an employee work per day?"],
-  gulf_co: ["What is the probation period for new employees?", "Can I work remotely?", "ما هي أنواع الإجازات المتاحة؟"],
+  nile_co: ["ما هي مدة الإجازة السنوية للعامل؟", "ما الحد الأقصى لفترة الاختبار؟", "How many hours can an employee work per day?", "What happens if an employee resigns?"],
+  gulf_co: ["What is the probation period for new employees?", "Can I work remotely?", "ما هي أنواع الإجازات المتاحة؟", "ما معنى العمل المرن؟"],
 };
+
+type Assistant = Extract<ChatMessage, { role: "assistant" }>;
 
 export default function Home() {
   const { user, token, ready, logout } = useRequireUser();
+  const { t } = useLang();
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
-  // update the LAST message (the assistant answer being written)
-  function patchLast(patch: Partial<Extract<ChatMessage, { role: "assistant" }>> | ((m: Extract<ChatMessage, { role: "assistant" }>) => Partial<Extract<ChatMessage, { role: "assistant" }>>)) {
+  // grow the input with its text, up to ~6 lines
+  useEffect(() => {
+    const el = inputRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${Math.min(el.scrollHeight, 180)}px`;
+  }, [input]);
+
+  function patchLast(patch: Partial<Assistant> | ((m: Assistant) => Partial<Assistant>)) {
     setMessages((prev) => {
       const last = prev[prev.length - 1];
       if (!last || last.role !== "assistant") return prev;
@@ -39,7 +52,6 @@ export default function Home() {
     setInput("");
     setBusy(true);
     setMessages((prev) => [...prev, { role: "user", text: q }, { role: "assistant", text: "", status: "searching" }]);
-
     const controller = new AbortController();
     abortRef.current = controller;
     try {
@@ -47,9 +59,7 @@ export default function Home() {
         q,
         token,
         {
-          onDelta: (t) => patchLast((m) => ({ text: m.text + t, status: "streaming" })),
-          // the final answer replaces the streamed text (they are the same for normal answers;
-          // blocked / "not available" answers arrive only here)
+          onDelta: (d) => patchLast((m) => ({ text: m.text + d, status: "streaming" })),
           onDone: (result) => patchLast({ text: result.answer, result, status: "done" }),
           onError: (detail) => patchLast({ status: "error", error: detail }),
         },
@@ -57,11 +67,11 @@ export default function Home() {
       );
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) {
-        logout();                                    // token expired
+        logout();
         return;
       }
       if ((err as Error).name === "AbortError") patchLast({ status: "done" });
-      else patchLast({ status: "error", error: "Cannot reach the Isnad API. Is it running on port 8000?" });
+      else patchLast({ status: "error", error: t("apiDown") });
     } finally {
       setBusy(false);
       abortRef.current = null;
@@ -73,20 +83,20 @@ export default function Home() {
   return (
     <div className="flex h-screen flex-col">
       <Header />
-
       <main className="flex-1 overflow-y-auto">
-        <div className="mx-auto max-w-3xl space-y-5 px-4 py-8">
+        <div className="mx-auto max-w-3xl space-y-8 px-4 py-10">
           {messages.length === 0 && (
-            <div className="py-16 text-center">
-              <h2 className="text-2xl font-semibold">Ask about your company&apos;s documents</h2>
-              <p className="mt-2 text-stone-500">Arabic or English. Every answer shows its sources.</p>
-              <div className="mt-8 flex flex-wrap justify-center gap-2">
+            <div className="rise flex flex-col items-center pt-16 text-center">
+              <Logo size={56} />
+              <h1 className="mt-6 text-3xl font-semibold tracking-tight">{t("emptyTitle")}</h1>
+              <p className="mt-2 text-muted">{t("emptySub")}</p>
+              <div className="mt-10 grid w-full gap-3 sm:grid-cols-2">
                 {(EXAMPLES[user.tenant] ?? []).map((ex) => (
                   <button
                     key={ex}
                     dir="auto"
                     onClick={() => send(ex)}
-                    className="rounded-full border border-stone-200 bg-white px-4 py-2 text-sm text-stone-700 hover:border-brand-500 hover:text-brand-700"
+                    className="rounded-xl border border-line bg-card p-4 text-start text-sm text-muted transition hover:border-mint/40 hover:text-ink"
                   >
                     {ex}
                   </button>
@@ -101,38 +111,40 @@ export default function Home() {
         </div>
       </main>
 
-      <footer className="border-t border-stone-200 bg-white px-4 py-4">
+      <footer className="px-4 pb-4">
         <form
           onSubmit={(e) => {
             e.preventDefault();
             send(input);
           }}
-          className="mx-auto flex max-w-3xl items-end gap-2"
+          className="mx-auto flex max-w-3xl items-end gap-2 rounded-2xl border border-line bg-card p-2 transition focus-within:border-mint/50"
         >
           <textarea
+            ref={inputRef}
             dir="auto"
             rows={1}
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey) {   // Enter sends, Shift+Enter = new line
+              if (e.key === "Enter" && !e.shiftKey) {
                 e.preventDefault();
                 send(input);
               }
             }}
-            placeholder="اكتب سؤالك… / Type your question…"
-            className="max-h-40 flex-1 resize-none rounded-xl border border-stone-300 px-4 py-3 outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
+            placeholder={t("placeholder")}
+            className="max-h-44 flex-1 resize-none bg-transparent px-3 py-2.5 text-ink outline-none placeholder:text-faint"
           />
           {busy ? (
-            <button type="button" onClick={() => abortRef.current?.abort()} className="rounded-xl border border-stone-300 px-4 py-3 text-sm hover:bg-stone-50">
-              Stop
+            <button type="button" onClick={() => abortRef.current?.abort()} title={t("stop")} className="flex h-10 w-10 items-center justify-center rounded-xl bg-card2 text-ink transition hover:bg-line">
+              <IconStop />
             </button>
           ) : (
-            <button disabled={!input.trim()} className="rounded-xl bg-brand-600 px-5 py-3 font-medium text-white hover:bg-brand-700 disabled:opacity-40">
-              Ask
+            <button disabled={!input.trim()} title={t("ask")} className="flex h-10 w-10 items-center justify-center rounded-xl bg-mint text-bg transition hover:brightness-110 disabled:opacity-30">
+              <IconSend className="h-5 w-5 rtl:rotate-180" />
             </button>
           )}
         </form>
+        <p className="mx-auto mt-2 max-w-3xl text-center text-xs text-faint">{t("footnote")}</p>
       </footer>
     </div>
   );

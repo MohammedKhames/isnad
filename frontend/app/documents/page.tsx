@@ -1,22 +1,20 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Header } from "@/components/Header";
+import { IconDocs, IconUpload } from "@/components/Icons";
 import { ApiError, listDocuments, uploadDocument, type DocumentOut } from "@/lib/api";
+import { useLang } from "@/lib/i18n";
 import { useRequireUser } from "@/lib/useRequireUser";
 
-const LEVELS = [
-  { value: 1, label: "1 · All employees" },
-  { value: 2, label: "2 · Managers and admins" },
-  { value: 3, label: "3 · Admins only" },
-];
-
 const STATUS_STYLE: Record<string, string> = {
-  queued: "bg-stone-100 text-stone-600",
-  processing: "bg-sky-50 text-sky-700 animate-pulse",
-  indexed: "bg-brand-50 text-brand-700",
-  failed: "bg-red-50 text-red-700",
-  superseded: "bg-stone-100 text-stone-400 line-through",
+  queued: "bg-card2 text-muted",
+  processing: "bg-amber/10 text-amber animate-pulse",
+  indexed: "bg-mint/10 text-mint",
+  failed: "bg-danger/10 text-danger",
+  superseded: "bg-card2 text-faint line-through",
 };
+
+const LEVEL_STYLE = ["", "bg-card2 text-muted", "bg-amber/10 text-amber", "bg-danger/10 text-danger"];
 
 function size(bytes: number) {
   return bytes > 1_048_576 ? `${(bytes / 1_048_576).toFixed(1)} MB` : `${Math.ceil(bytes / 1024)} KB`;
@@ -24,6 +22,7 @@ function size(bytes: number) {
 
 export default function DocumentsPage() {
   const { user, token, ready, logout } = useRequireUser();
+  const { t, lang } = useLang();
   const [docs, setDocs] = useState<DocumentOut[]>([]);
   const [level, setLevel] = useState(1);
   const [dragging, setDragging] = useState(false);
@@ -41,11 +40,9 @@ export default function DocumentsPage() {
   }, [token, logout]);
 
   useEffect(() => {
-    // first load (through a resolved promise, so state is not set synchronously in the effect)
     Promise.resolve().then(refresh);
   }, [refresh]);
 
-  // while something is being processed by the worker, refresh every 3 s
   const working = docs.some((d) => d.status === "queued" || d.status === "processing");
   useEffect(() => {
     if (!working) return;
@@ -59,10 +56,10 @@ export default function DocumentsPage() {
     setNotice(null);
     try {
       const r = await uploadDocument(token, file, level);
-      setNotice({ kind: "ok", text: r.duplicate ? `"${file.name}" was already uploaded.` : `"${file.name}" uploaded. Processing…` });
+      setNotice({ kind: "ok", text: `${file.name} ${r.duplicate ? t("dup") : t("uploaded")}` });
       await refresh();
     } catch (err) {
-      setNotice({ kind: "error", text: err instanceof ApiError ? err.message : "Upload failed: is the API running?" });
+      setNotice({ kind: "error", text: err instanceof ApiError ? err.message : t("uploadFailed") });
     } finally {
       setBusy(false);
     }
@@ -70,18 +67,16 @@ export default function DocumentsPage() {
 
   if (!ready || !user) return null;
   const isAdmin = user.role === "admin";
+  const levels = [t("lvl1"), t("lvl2"), t("lvl3")];
+  const statusLabel = (s: string) => t(s as "queued");
 
   return (
     <div className="min-h-screen">
       <Header />
-      <main className="mx-auto max-w-5xl space-y-6 px-6 py-8">
-        <div>
-          <h1 className="text-2xl font-semibold">Documents</h1>
-          <p className="mt-1 text-sm text-stone-500">
-            {isAdmin
-              ? `Documents of ${user.tenant}. Upload a PDF and choose who may see it.`
-              : "The documents you can ask about (your company, up to your access level)."}
-          </p>
+      <main className="mx-auto max-w-5xl space-y-6 px-5 py-10">
+        <div className="rise">
+          <h1 className="text-2xl font-semibold tracking-tight">{t("docsTitle")}</h1>
+          <p className="mt-1 text-sm text-muted">{isAdmin ? t("docsAdmin") : t("docsUser")}</p>
         </div>
 
         {isAdmin && (
@@ -97,30 +92,29 @@ export default function DocumentsPage() {
               const f = e.dataTransfer.files[0];
               if (f) upload(f);
             }}
-            className={`rounded-2xl border-2 border-dashed p-8 text-center transition ${
-              dragging ? "border-brand-500 bg-brand-50" : "border-stone-300 bg-white"
+            className={`rise flex flex-col items-center rounded-2xl border-2 border-dashed p-10 text-center transition ${
+              dragging ? "border-mint bg-mint/5" : "border-line bg-card"
             }`}
           >
-            <p className="font-medium">{busy ? "Uploading…" : "Drop a PDF here"}</p>
-            <p className="mt-1 text-sm text-stone-500">or</p>
-            <div className="mt-3 flex flex-wrap items-center justify-center gap-3">
+            <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-mint/10 text-mint"><IconUpload /></span>
+            <p className="mt-4 font-medium">{busy ? t("uploading") : t("drop")}</p>
+            <p className="mt-1 text-sm text-faint">{t("or")}</p>
+            <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
               <select
                 value={level}
                 onChange={(e) => setLevel(Number(e.target.value))}
-                className="rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm"
+                className="rounded-xl border border-line bg-card2 px-3 py-2.5 text-sm text-ink outline-none focus:border-mint"
               >
-                {LEVELS.map((l) => (
-                  <option key={l.value} value={l.value}>
-                    Access level {l.label}
-                  </option>
+                {levels.map((l, i) => (
+                  <option key={i} value={i + 1}>{l}</option>
                 ))}
               </select>
               <button
                 disabled={busy}
                 onClick={() => fileInput.current?.click()}
-                className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-60"
+                className="rounded-xl bg-mint px-5 py-2.5 text-sm font-semibold text-bg transition hover:brightness-110 disabled:opacity-60"
               >
-                Choose file
+                {t("choose")}
               </button>
               <input
                 ref={fileInput}
@@ -130,52 +124,55 @@ export default function DocumentsPage() {
                 onChange={(e) => {
                   const f = e.target.files?.[0];
                   if (f) upload(f);
-                  e.target.value = "";            // allow choosing the same file again
+                  e.target.value = "";
                 }}
               />
             </div>
-            {notice && (
-              <p className={`mt-4 text-sm ${notice.kind === "ok" ? "text-brand-700" : "text-red-700"}`}>{notice.text}</p>
-            )}
+            {notice && <p className={`mt-4 text-sm ${notice.kind === "ok" ? "text-mint" : "text-danger"}`}>{notice.text}</p>}
           </div>
         )}
 
-        <div className="overflow-hidden rounded-2xl border border-stone-200 bg-white">
+        <div className="rise overflow-hidden rounded-2xl border border-line bg-card">
           <table className="w-full text-sm">
-            <thead className="bg-stone-50 text-left text-xs uppercase tracking-wide text-stone-500">
+            <thead className="border-b border-line text-start text-xs uppercase tracking-wider text-faint">
               <tr>
-                <th className="px-4 py-3">File</th>
-                <th className="px-4 py-3">Access</th>
-                <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3 text-right">Pages</th>
-                <th className="px-4 py-3 text-right">Chunks</th>
-                <th className="px-4 py-3">Uploaded</th>
+                <th className="px-5 py-3 text-start font-medium">{t("thFile")}</th>
+                <th className="px-5 py-3 text-start font-medium">{t("thAccess")}</th>
+                <th className="px-5 py-3 text-start font-medium">{t("thStatus")}</th>
+                <th className="px-5 py-3 text-end font-medium">{t("thPages")}</th>
+                <th className="px-5 py-3 text-end font-medium">{t("thChunks")}</th>
+                <th className="px-5 py-3 text-start font-medium">{t("thUploaded")}</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-stone-100">
+            <tbody className="divide-y divide-line">
               {docs.length === 0 && (
                 <tr>
-                  <td colSpan={6} className="px-4 py-8 text-center text-stone-400">
-                    No documents yet.
-                  </td>
+                  <td colSpan={6} className="px-5 py-10 text-center text-faint">{t("noDocs")}</td>
                 </tr>
               )}
               {docs.map((d) => (
-                <tr key={d.id}>
-                  <td className="px-4 py-3">
-                    <bdi className="font-medium">{d.filename}</bdi>
-                    <div className="text-xs text-stone-400">{size(d.size_bytes)}</div>
-                    {d.error && <div className="mt-1 text-xs text-red-600">{d.error}</div>}
+                <tr key={d.id} className="transition hover:bg-card2/50">
+                  <td className="px-5 py-4">
+                    <span className="flex items-center gap-3">
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-card2 text-muted"><IconDocs className="h-4 w-4" /></span>
+                      <span className="min-w-0">
+                        <bdi className="block truncate font-medium text-ink">{d.filename}</bdi>
+                        <span className="text-xs text-faint" dir="ltr">{size(d.size_bytes)}</span>
+                        {d.error && <span className="mt-1 block text-xs text-danger">{d.error}</span>}
+                      </span>
+                    </span>
                   </td>
-                  <td className="px-4 py-3">{d.access_level}</td>
-                  <td className="px-4 py-3">
-                    <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${STATUS_STYLE[d.status] ?? ""}`}>{d.status}</span>
+                  <td className="px-5 py-4">
+                    <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${LEVEL_STYLE[d.access_level] ?? ""}`}>{d.access_level}</span>
                   </td>
-                  <td className="px-4 py-3 text-right tabular-nums">{d.pages ?? "–"}</td>
-                  <td className="px-4 py-3 text-right tabular-nums">{d.chunks ?? "–"}</td>
-                  <td className="px-4 py-3 text-xs text-stone-500">
-                    {d.uploaded_by}
-                    <div>{new Date(d.created_at).toLocaleString()}</div>
+                  <td className="px-5 py-4">
+                    <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${STATUS_STYLE[d.status] ?? ""}`}>{statusLabel(d.status)}</span>
+                  </td>
+                  <td className="px-5 py-4 text-end tabular-nums text-muted">{d.pages ?? "–"}</td>
+                  <td className="px-5 py-4 text-end tabular-nums text-muted">{d.chunks ?? "–"}</td>
+                  <td className="px-5 py-4 text-xs text-faint">
+                    <span dir="ltr">{d.uploaded_by}</span>
+                    <span className="block">{new Date(d.created_at).toLocaleString(lang === "ar" ? "ar-EG" : "en-GB")}</span>
                   </td>
                 </tr>
               ))}

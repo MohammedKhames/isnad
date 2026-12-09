@@ -2,9 +2,31 @@
 
 @theme {
   --font-sans: var(--font-latin), var(--font-arabic), ui-sans-serif, system-ui, sans-serif;
-  --color-brand-50: #eef7f4;
-  --color-brand-100: #d5ece5;
-  --color-brand-500: #1f8a70;
-  --color-brand-600: #17705b;
-  --color-brand-700: #125a49;
+  --color-bg: #0a0a0b;
+  --color-panel: #111113;
+  --color-card: #18181b;
+  --color-card2: #232327;
+  --color-line: #2e2e33;
+  --color-ink: #f4f4f5;
+  --color-muted: #a1a1aa;
+  --color-faint: #71717a;
+  --color-mint: #3dd6a3;
+  --color-mint-deep: #1f8a70;
+  --color-amber: #f2b544;
+  --color-danger: #ef7b6c;
+}
+
+html { color-scheme: dark; }
+body { background: var(--color-bg); }
+
+/* thin dark scrollbars */
+* { scrollbar-width: thin; scrollbar-color: #2e2e33 transparent; }
+
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.rise { animation: rise 300ms ease-out both; }
+
+/* soft dotted grid used behind the login brand panel */
+.grid-bg {
+  background-image: radial-gradient(circle at 1px 1px, rgba(255, 255, 255, 0.06) 1px, transparent 0);
+  background-size: 22px 22px;
 }

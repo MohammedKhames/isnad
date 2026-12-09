@@ -1,13 +1,18 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { IconLock, IconQuote, IconGlobe } from "@/components/Icons";
+import { LangToggle } from "@/components/LangToggle";
+import { Logo, Wordmark } from "@/components/Logo";
 import { ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { useLang } from "@/lib/i18n";
 
 const DEMO_USERS = ["nile_employee", "nile_manager", "nile_admin", "gulf_employee", "gulf_admin"];
 
 export default function LoginPage() {
   const { login, user, ready } = useAuth();
+  const { t } = useLang();
   const router = useRouter();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -15,7 +20,7 @@ export default function LoginPage() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    if (ready && user) router.replace("/");     // already logged in
+    if (ready && user) router.replace("/");
   }, [ready, user, router]);
 
   async function onSubmit(e: React.FormEvent) {
@@ -26,69 +31,110 @@ export default function LoginPage() {
       await login(username, password);
       router.replace("/");
     } catch (err) {
-      setError(err instanceof ApiError && err.status === 401
-        ? "Incorrect username or password."
-        : "Cannot reach the Isnad API. Is it running on port 8000?");
+      setError(err instanceof ApiError && err.status === 401 ? t("wrongCreds") : t("apiDown"));
     } finally {
       setBusy(false);
     }
   }
 
+  const features = [
+    { icon: <IconQuote />, title: t("f1t"), desc: t("f1d") },
+    { icon: <IconGlobe className="h-5 w-5" />, title: t("f2t"), desc: t("f2d") },
+    { icon: <IconLock className="h-5 w-5" />, title: t("f3t"), desc: t("f3d") },
+  ];
+
   return (
-    <main className="flex min-h-screen items-center justify-center p-6">
-      <div className="w-full max-w-sm">
-        <div className="mb-8 text-center">
-          <h1 className="text-3xl font-semibold tracking-tight">
-            Isnad <span className="font-normal text-stone-400">|</span> <span lang="ar">إسناد</span>
-          </h1>
-          <p className="mt-2 text-sm text-stone-500">Answers from your company documents, with sources.</p>
-        </div>
-
-        <form onSubmit={onSubmit} className="space-y-4 rounded-2xl border border-stone-200 bg-white p-6 shadow-sm">
-          <label className="block">
-            <span className="text-sm font-medium text-stone-700">Username</span>
-            <input
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              autoComplete="username"
-              required
-              className="mt-1 w-full rounded-lg border border-stone-300 px-3 py-2 outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
-            />
-          </label>
-          <label className="block">
-            <span className="text-sm font-medium text-stone-700">Password</span>
-            <input
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              autoComplete="current-password"
-              required
-              className="mt-1 w-full rounded-lg border border-stone-300 px-3 py-2 outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
-            />
-          </label>
-
-          {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
-
-          <button
-            disabled={busy}
-            className="w-full rounded-lg bg-brand-600 py-2.5 font-medium text-white transition hover:bg-brand-700 disabled:opacity-60"
-          >
-            {busy ? "Signing in…" : "Sign in"}
-          </button>
-        </form>
-
-        {/* demo helper: only shown in development */}
-        {process.env.NODE_ENV === "development" && (
-          <div className="mt-4 text-center text-xs text-stone-400">
-            Demo users:{" "}
-            {DEMO_USERS.map((u) => (
-              <button key={u} type="button" onClick={() => setUsername(u)} className="mx-1 underline hover:text-stone-600">
-                {u}
-              </button>
+    <main className="grid min-h-screen lg:grid-cols-2">
+      {/* brand panel */}
+      <section className="grid-bg relative hidden flex-col justify-between overflow-hidden border-e border-line bg-panel p-12 lg:flex">
+        <div className="pointer-events-none absolute -bottom-40 -start-40 h-[28rem] w-[28rem] rounded-full bg-mint/10 blur-3xl" />
+        <Wordmark />
+        <div className="relative max-w-md">
+          <h1 className="text-4xl font-semibold leading-tight tracking-tight">{t("tagline")}</h1>
+          <ul className="mt-10 space-y-6">
+            {features.map((f) => (
+              <li key={f.title} className="flex gap-4">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-mint/10 text-mint">{f.icon}</span>
+                <span>
+                  <span className="block font-medium text-ink">{f.title}</span>
+                  <span className="block text-sm text-muted">{f.desc}</span>
+                </span>
+              </li>
             ))}
+          </ul>
+        </div>
+        <p className="relative text-xs text-faint">Generative AI Diploma 2026 · Route</p>
+      </section>
+
+      {/* form */}
+      <section className="flex flex-col p-6 sm:p-10">
+        <div className="flex justify-end">
+          <LangToggle />
+        </div>
+        <div className="flex flex-1 items-center justify-center">
+          <div className="rise w-full max-w-sm">
+            <div className="mb-8 lg:hidden"><Logo size={40} /></div>
+            <h2 className="text-2xl font-semibold">{t("welcome")}</h2>
+            <p className="mt-1 text-sm text-muted">{t("signInSub")}</p>
+
+            <form onSubmit={onSubmit} className="mt-8 space-y-4">
+              <label className="block">
+                <span className="text-sm text-muted">{t("username")}</span>
+                <input
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                  autoComplete="username"
+                  dir="ltr"
+                  required
+                  className="mt-1.5 w-full rounded-xl border border-line bg-card px-4 py-3 text-ink outline-none transition placeholder:text-faint focus:border-mint focus:ring-2 focus:ring-mint/20"
+                />
+              </label>
+              <label className="block">
+                <span className="text-sm text-muted">{t("password")}</span>
+                <input
+                  type="password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  autoComplete="current-password"
+                  dir="ltr"
+                  required
+                  className="mt-1.5 w-full rounded-xl border border-line bg-card px-4 py-3 text-ink outline-none transition focus:border-mint focus:ring-2 focus:ring-mint/20"
+                />
+              </label>
+
+              {error && <p className="rounded-xl border border-danger/30 bg-danger/10 px-4 py-2.5 text-sm text-danger">{error}</p>}
+
+              <button
+                disabled={busy}
+                className="w-full rounded-xl bg-mint py-3 font-semibold text-bg transition hover:brightness-110 disabled:opacity-60"
+              >
+                {busy ? t("signingIn") : t("signIn")}
+              </button>
+            </form>
+
+            {process.env.NODE_ENV === "development" && (
+              <div className="mt-8">
+                <p className="text-xs text-faint">{t("demoUsers")}</p>
+                <div className="mt-2 flex flex-wrap gap-2" dir="ltr">
+                  {DEMO_USERS.map((u) => (
+                    <button
+                      key={u}
+                      type="button"
+                      onClick={() => {
+                        setUsername(u);
+                        setPassword("isnad123");
+                      }}
+                      className="rounded-lg border border-line px-2.5 py-1 text-xs text-muted transition hover:border-mint/50 hover:text-ink"
+                    >
+                      {u}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
-        )}
-      </div>
+        </div>
+      </section>
     </main>
   );
 }
