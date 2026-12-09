@@ -39,6 +39,7 @@ class CitationOut(BaseModel):
     page_end: int
     headings: list[str]
     snippet: str = Field(description="first 300 characters of the cited chunk")
+    document_id: int | None = Field(None, description="for GET /documents/{id}/pages/{page}")
 
 
 class AskResponse(BaseModel):
@@ -60,7 +61,8 @@ def _to_response(result: Answer, start: float) -> AskResponse:
         answer=result.text,
         citations=[
             CitationOut(number=c.number, source_file=c.source_file, page_start=c.page_start,
-                        page_end=c.page_end, headings=c.headings, snippet=c.text[:300])
+                        page_end=c.page_end, headings=c.headings, snippet=c.text[:300],
+                        document_id=c.document_id)
             for c in result.citations
         ],
         model=result.model,

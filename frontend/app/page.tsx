@@ -6,7 +6,8 @@ import { IconSend, IconStop } from "@/components/Icons";
 import { Logo } from "@/components/Logo";
 import { Message, type ChatMessage } from "@/components/Message";
 import { Sidebar } from "@/components/Sidebar";
-import { ApiError, askStream, getConversation } from "@/lib/api";
+import { SourceViewer } from "@/components/SourceViewer";
+import { ApiError, askStream, getConversation, type Citation } from "@/lib/api";
 import { useLang } from "@/lib/i18n";
 import { useRequireUser } from "@/lib/useRequireUser";
 
@@ -38,6 +39,7 @@ function Chat() {
   const activeRef = useRef<number | null>(null);       // the same id, readable inside callbacks
   const [refreshKey, setRefreshKey] = useState(0);
   const [notice, setNotice] = useState<string | null>(null);
+  const [viewing, setViewing] = useState<{ key: string; citation: Citation } | null>(null);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
@@ -56,6 +58,7 @@ function Chat() {
     setActive(urlId);
     Promise.resolve().then(async () => {
       setNotice(null);
+      setViewing(null);
       if (urlId === null) {
         setMessages([]);
         return;
@@ -185,7 +188,7 @@ function Chat() {
                 </div>
               )}
               {messages.map((m, i) => (
-                <Message key={i} msg={m} />
+                <Message key={i} msg={m} onCite={(c) => setViewing({ key: `${i}-${c.number}`, citation: c })} />
               ))}
               <div ref={bottomRef} />
             </div>
@@ -227,6 +230,10 @@ function Chat() {
             <p className="mx-auto mt-2 max-w-3xl text-center text-xs text-faint">{t("footnote")}</p>
           </footer>
         </div>
+
+        {viewing && (
+          <SourceViewer key={viewing.key} citation={viewing.citation} token={token} onClose={() => setViewing(null)} />
+        )}
       </div>
     </div>
   );

@@ -29,6 +29,9 @@ const en = {
   queued: "queued", processing: "processing", indexed: "indexed", failed: "failed", superseded: "superseded",
   newChat: "New chat", history: "History", noChats: "Your conversations will appear here.",
   today: "Today", yesterday: "Yesterday", week: "Previous 7 days", older: "Older",
+  viewer: "Source", pageOf: "Page {n} of {total}", prevPage: "Previous page", nextPage: "Next page", close: "Close",
+  openPdf: "Open full PDF", loadingPage: "Loading page…", pageError: "Could not load this page.", citedPage: "Cited page",
+  noOriginal: "The original page is not available for this older answer. Ask again to open it.",
   rename: "Rename", delete: "Delete", confirmDelete: "Delete this conversation?", notFound: "This conversation no longer exists.",
 } as const;
 
@@ -59,6 +62,9 @@ const ar: Dict = {
   queued: "في الانتظار", processing: "بيتعالج", indexed: "جاهز", failed: "فشل", superseded: "نسخة قديمة",
   newChat: "محادثة جديدة", history: "المحادثات", noChats: "محادثاتك هتظهر هنا.",
   today: "النهارده", yesterday: "امبارح", week: "آخر 7 أيام", older: "أقدم",
+  viewer: "المصدر", pageOf: "صفحة {n} من {total}", prevPage: "الصفحة اللي قبل", nextPage: "الصفحة اللي بعد", close: "قفل",
+  openPdf: "افتح الملف كله", loadingPage: "بيحمّل الصفحة…", pageError: "مقدرتش أحمّل الصفحة دي.", citedPage: "الصفحة المذكورة",
+  noOriginal: "الصفحة الأصلية مش متاحة للإجابة القديمة دي. اسأل تاني عشان تفتحها.",
   rename: "إعادة تسمية", delete: "حذف", confirmDelete: "تحذف المحادثة دي؟", notFound: "المحادثة دي مبقتش موجودة.",
 };
 

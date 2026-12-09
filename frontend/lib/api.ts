@@ -39,6 +39,7 @@ export type Citation = {
   page_end: number;
   headings: string[];
   snippet: string;
+  document_id?: number | null;     // missing on answers saved before the source viewer existed
 };
 
 export type AskResponse = {
@@ -159,3 +160,20 @@ export async function deleteConversation(token: string, id: number) {
   });
   if (!res.ok && res.status !== 404) throw new ApiError(res.status, res.statusText);
 }
+
+// ---------- source viewer ----------
+export const getDocument = (token: string, id: number) => request<DocumentOut>(`/documents/${id}`, {}, token);
+
+async function fetchBlob(path: string, token: string, signal?: AbortSignal): Promise<Blob> {
+  const res = await fetch(`${API_URL}${path}`, { headers: { Authorization: `Bearer ${token}` }, signal });
+  if (!res.ok) throw new ApiError(res.status, res.statusText);
+  return res.blob();
+}
+
+/** The page as an image. <img src> cannot send our token, so we fetch it and use a blob: URL. */
+export function getPageImage(token: string, documentId: number, page: number, highlight?: string, signal?: AbortSignal) {
+  const q = highlight ? `?highlight=${encodeURIComponent(highlight.slice(0, 400))}` : "";
+  return fetchBlob(`/documents/${documentId}/pages/${page}${q}`, token, signal);
+}
+
+export const getDocumentFile = (token: string, documentId: number) => fetchBlob(`/documents/${documentId}/file`, token);

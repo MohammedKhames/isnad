@@ -32,6 +32,7 @@ class Citation:
     page_end: int
     headings: list[str]
     text: str
+    document_id: int | None = None        # lets the UI open the original PDF page
 
 
 @dataclass
@@ -186,7 +187,7 @@ def _answer(question: str, scope: AccessScope | None, on_delta: Callable[[str], 
         text = strip_citations(text)
     citations = [
         Citation(n, hits[n - 1]["source_file"], hits[n - 1]["page_start"], hits[n - 1]["page_end"],
-                 hits[n - 1]["headings"], hits[n - 1]["text"])
+                 hits[n - 1]["headings"], hits[n - 1]["text"], hits[n - 1].get("document_id"))
         for n in cited_numbers(text, len(hits))
     ]
     return Answer(question=question, text=text, model=model, citations=citations, retrieved=hits,
