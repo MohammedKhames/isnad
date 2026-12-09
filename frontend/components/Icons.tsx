@@ -38,3 +38,12 @@ export const IconQuote = ({ className = "h-5 w-5" }: P) => (
 export const IconUpload = ({ className = "h-6 w-6" }: P) => (
   <svg viewBox="0 0 24 24" className={className} {...base}><path d="M12 16V4M7 9l5-5 5 5M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" /></svg>
 );
+export const IconPlus = ({ className = "h-4 w-4" }: P) => (
+  <svg viewBox="0 0 24 24" className={className} {...base}><path d="M12 5v14M5 12h14" /></svg>
+);
+export const IconTrash = ({ className = "h-4 w-4" }: P) => (
+  <svg viewBox="0 0 24 24" className={className} {...base}><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" /></svg>
+);
+export const IconPencil = ({ className = "h-4 w-4" }: P) => (
+  <svg viewBox="0 0 24 24" className={className} {...base}><path d="M4 20h4L19 9l-4-4L4 16v4ZM13 7l4 4" /></svg>
+);

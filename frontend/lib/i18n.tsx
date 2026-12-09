@@ -27,6 +27,9 @@ const en = {
   thFile: "File", thAccess: "Access", thStatus: "Status", thPages: "Pages", thChunks: "Chunks", thUploaded: "Uploaded",
   noDocs: "No documents yet.", dup: "was already uploaded.", uploaded: "uploaded. Processing…", uploadFailed: "Upload failed: is the API running?",
   queued: "queued", processing: "processing", indexed: "indexed", failed: "failed", superseded: "superseded",
+  newChat: "New chat", history: "History", noChats: "Your conversations will appear here.",
+  today: "Today", yesterday: "Yesterday", week: "Previous 7 days", older: "Older",
+  rename: "Rename", delete: "Delete", confirmDelete: "Delete this conversation?", notFound: "This conversation no longer exists.",
 } as const;
 
 type Dict = Record<keyof typeof en, string>;
@@ -54,6 +57,9 @@ const ar: Dict = {
   thFile: "الملف", thAccess: "السرية", thStatus: "الحالة", thPages: "الصفحات", thChunks: "الأجزاء", thUploaded: "رفعه",
   noDocs: "مفيش مستندات لسه.", dup: "اترفع قبل كده.", uploaded: "اترفع، وجارٍ المعالجة…", uploadFailed: "الرفع فشل: هل السيرفر شغّال؟",
   queued: "في الانتظار", processing: "بيتعالج", indexed: "جاهز", failed: "فشل", superseded: "نسخة قديمة",
+  newChat: "محادثة جديدة", history: "المحادثات", noChats: "محادثاتك هتظهر هنا.",
+  today: "النهارده", yesterday: "امبارح", week: "آخر 7 أيام", older: "أقدم",
+  rename: "إعادة تسمية", delete: "حذف", confirmDelete: "تحذف المحادثة دي؟", notFound: "المحادثة دي مبقتش موجودة.",
 };
 
 const DICTS: Record<Lang, Dict> = { en, ar };

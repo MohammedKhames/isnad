@@ -50,6 +50,7 @@ export type AskResponse = {
   pii_redacted: string[];
   blocked: boolean;
   security_flags: string[];
+  conversation_id: number | null;
 };
 
 type StreamHandlers = {
@@ -62,11 +63,17 @@ type StreamHandlers = {
  * POST /ask/stream and read Server-Sent Events from the response body.
  * (The browser's EventSource only supports GET without headers, so we parse SSE ourselves.)
  */
-export async function askStream(question: string, token: string, h: StreamHandlers, signal?: AbortSignal) {
+export async function askStream(
+  question: string,
+  conversationId: number | null,
+  token: string,
+  h: StreamHandlers,
+  signal?: AbortSignal,
+) {
   const res = await fetch(`${API_URL}/ask/stream`, {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-    body: JSON.stringify({ question }),
+    body: JSON.stringify({ question, conversation_id: conversationId }),
     signal,
   });
   if (!res.ok || !res.body) {
@@ -129,4 +136,26 @@ export function uploadDocument(token: string, file: File, accessLevel: number) {
     { method: "POST", body },
     token,
   );
+}
+
+// ---------- /conversations (sidebar history) ----------
+export type ConversationOut = { id: number; title: string; created_at: string; updated_at: string };
+export type ConversationDetail = ConversationOut & { turns: AskResponse[] };
+
+export const listConversations = (token: string) => request<ConversationOut[]>("/conversations", {}, token);
+export const getConversation = (token: string, id: number) => request<ConversationDetail>(`/conversations/${id}`, {}, token);
+
+export const renameConversation = (token: string, id: number, title: string) =>
+  request<ConversationOut>(
+    `/conversations/${id}`,
+    { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ title }) },
+    token,
+  );
+
+export async function deleteConversation(token: string, id: number) {
+  const res = await fetch(`${API_URL}/conversations/${id}`, {
+    method: "DELETE",
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!res.ok && res.status !== 404) throw new ApiError(res.status, res.statusText);
 }
