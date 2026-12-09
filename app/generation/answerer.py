@@ -7,6 +7,11 @@ from functools import lru_cache
 
 import httpx
 
+try:                      # newer google-genai versions talk through httpx2, a fork with its OWN exception classes
+    import httpx2
+except ImportError:       # pragma: no cover
+    httpx2 = None
+
 from google import genai
 from google.genai import errors, types
 
@@ -66,6 +71,11 @@ def _gemini() -> genai.Client:
 # rate limit / server error / bad gateway / overloaded / timeout -> try the next model
 RETRYABLE = {429, 500, 502, 503, 504}
 
+# Network dropped / client-side timeout. Found on 9 Dec 2026: the SDK raised httpx2.ReadTimeout,
+# which is NOT an httpx.TransportError, so the fallback never ran and the user got "Internal error".
+NETWORK_ERRORS: tuple[type[BaseException], ...] = (httpx.TransportError, TimeoutError, ConnectionError) + (
+    (httpx2.TransportError,) if httpx2 is not None else ())
+
 
 @observe(name="gemini", as_type="generation", capture_input=False)
 def generate(question: str, hits: list[dict], on_delta: Callable[[str], None] | None = None) -> tuple[str, str]:
@@ -114,7 +124,7 @@ def generate(question: str, hits: list[dict], on_delta: Callable[[str], None] | 
                 raise RuntimeError(f"{model} failed mid-answer ({exc.code}). Please ask again.") from exc
             print(f"[fallback] {model} failed with {exc.code}, trying next model...")
             last_error = exc
-        except httpx.TransportError as exc:   # network dropped / client-side timeout
+        except NETWORK_ERRORS as exc:         # network dropped / client-side timeout
             if sent_any:
                 raise RuntimeError(f"{model} connection dropped mid-answer. Please ask again.") from exc
             print(f"[fallback] {model} network error ({type(exc).__name__}), trying next model...")

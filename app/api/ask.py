@@ -10,6 +10,7 @@ import json
 import queue
 import threading
 import time
+import traceback
 from collections.abc import Iterator
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -136,6 +137,7 @@ def ask_stream(request: AskRequest, user: User = Depends(current_user)) -> Strea
             events.put(("error", {"detail": str(exc)}))
         except Exception as exc:                        # never leave the browser waiting forever
             print(f"[ask/stream] unexpected error: {exc!r}")
+            traceback.print_exc()                       # show WHERE it happened, not only what
             events.put(("error", {"detail": "Internal error while answering."}))
 
     threading.Thread(target=work, daemon=True).start()

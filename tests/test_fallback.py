@@ -90,3 +90,33 @@ def test_streaming_does_not_mix_two_models_in_one_answer(monkeypatch):
     with pytest.raises(RuntimeError, match="mid-answer"):
         answerer.generate("q", [], on_delta=lambda t: None)
     assert models.calls == ["main"]
+
+
+class TimeoutStreamModels(FakeStreamModels):
+    def __init__(self, exc):
+        super().__init__()
+        self.exc = exc
+
+    def generate_content_stream(self, model, contents, config):
+        self.calls.append(model)
+        if model == "main":
+            raise self.exc
+        yield type("R", (), {"text": "backup answer [1]"})()
+
+
+@pytest.mark.parametrize("exc_name", ["httpx", "httpx2", "builtin"])
+def test_streaming_falls_back_on_client_timeout(monkeypatch, exc_name):
+    """Found on 9 Dec 2026: httpx2.ReadTimeout slipped past the fallback ("Internal error")."""
+    if exc_name == "httpx2":
+        httpx2 = pytest.importorskip("httpx2")
+        exc = httpx2.ReadTimeout("The read operation timed out")
+    elif exc_name == "httpx":
+        import httpx
+        exc = httpx.ReadTimeout("The read operation timed out")
+    else:
+        exc = TimeoutError("The read operation timed out")
+    fake = type("C", (), {"models": TimeoutStreamModels(exc)})()
+    monkeypatch.setattr(answerer, "_gemini", lambda: fake)
+    monkeypatch.setattr(answerer, "get_settings", lambda: type("S", (), {"gemini_models": ["main", "backup"]})())
+    assert answerer.generate("q", [], on_delta=lambda t: None) == ("backup answer [1]", "backup")
+    assert fake.models.calls == ["main", "backup"]
