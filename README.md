@@ -11,7 +11,7 @@ the documents, and never shows one company's or one role's documents to someone 
 
 ![Isnad: saved conversations, a cited answer, and the source viewer zoomed to the cited passage](docs/screenshots/chat_viewer.png)
 
-| Arabic answer with its source card | Admin dashboard (own company only) |
+| Arabic answer with its source card | Admin dashboard (own company only; shown with sample data) |
 |---|---|
 | ![Arabic answer](docs/screenshots/chat_arabic.png) | ![Dashboard](docs/screenshots/dashboard.png) |
 
